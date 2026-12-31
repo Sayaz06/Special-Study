@@ -68,6 +68,11 @@
     table.kira td.n { width: 23%; text-align: right; white-space: nowrap; }
     table.kira tr.akhir td { font-weight: bold; border-top: 1.5px solid #000; padding-top: 3px; }
     table.kira tr.akhir td.n2 { border-bottom: 3px double #000; }
+    /* Butang pilih soalan (bawah kotak FORMULA) */
+    .s-tab { display: table; width: 100%; border-collapse: separate; border-spacing: 4px 0; margin: 0 0 8px; }
+    .s-tab span { display: table-cell; }
+    .s-tab button { display: block; width: 100%; padding: 10px 2px; font-size: 0.85rem; font-weight: bold; border: 2px solid #000; background: #fff; color: #000; border-radius: 6px; font-family: inherit; cursor: pointer; }
+    .s-tab button.on { background: #000; color: #fff; }
   </style>
 </head>
 <body>
@@ -124,106 +129,147 @@ function showScreen(id) {
 }
 
 // ───────────── FORMAT: ECONOMICS BAB 2 (National Income Accounting) ─────────────
-// Jadual item dwibahasa (RM juta) + "calculate the value of". Soalan SALINAN TEPAT kertas pengguna (gambar 31 Dis).
-// Soalan lain (rawak / reka) belum dibuat: pengguna mahu siapkan format jawapan dahulu.
-var NI_ITEM = [
-  // [kunci, English, Melayu, nilai]
-  ['pubinv', 'Public investment', 'Pelaburan awam', 34041],
-  ['dep', 'Depreciation', 'Susut nilai', 3560],
-  ['x', 'Export', 'Eksport', 114760],
-  ['g', 'Government expenditure', 'Perbelanjaan kerajaan', 19304],
-  ['ibt', 'Indirect business tax', 'Cukai perniagaan tidak langsung', 25150],
-  ['m', 'Import', 'Import', 111766],
-  ['fpa', 'Factor income paid to abroad', 'Pendapatan faktor ke luar negara', 18022],
-  ['c', 'Private consumption', 'Penggunaan swasta', 76046],
-  ['fra', 'Factor income received from abroad', 'Pendapatan faktor dari luar negara', 10016],
-  ['stok', 'Change in stock', 'Perubahan dalam stok', -1257],
-  ['sub', 'Subsidies', 'Subsidi', 23450],
-  ['privinv', 'Private investment', 'Pelaburan swasta', 16656]
-];
-// Bahagian soalan (disahkan pengguna 31 Dis, gambar kedua)
-var NI_BAHAGIAN = [
-  'GDP at market price,',
-  'GNP at market price,',
-  'GNP at factor cost,',
-  'National income @ NNPfc.'
-];
-// Personal income dan Disposable income tiada dalam soalan pertama ini (formula kekal dalam kotak FORMULA untuk soalan seterusnya).
-function niBina() {
-  var d = [], i, it;
-  for (i = 0; i < NI_ITEM.length; i++) {
-    it = NI_ITEM[i];
-    d.push({ k: it[0], en: it[1], ms: it[2], v: it[3] });
+// Setiap soalan SALINAN TEPAT kertas pengguna. Item: [kunci, label English, label Melayu ('' kalau tiada), nilai RM juta].
+// Kunci standard (untuk jalan kira): c, pubinv, privinv, g, x, m, stok, fra, fpa, sub, ibt, dep, tp, cit, udp, ssc, pit.
+// Bahagian: [kunci jawapan, teks]. Kunci jawapan: gdp, gnp, gnpfc, ni, pi, di.
+var NI_SOALAN = [
+  { nama: 'SOALAN 1',
+    kepala: ['ITEMS / <i>ITEM</i>', 'RM<br>(Million / <i>Juta</i>)'],
+    item: [
+      ['pubinv', 'Public investment', 'Pelaburan awam', 34041],
+      ['dep', 'Depreciation', 'Susut nilai', 3560],
+      ['x', 'Export', 'Eksport', 114760],
+      ['g', 'Government expenditure', 'Perbelanjaan kerajaan', 19304],
+      ['ibt', 'Indirect business tax', 'Cukai perniagaan tidak langsung', 25150],
+      ['m', 'Import', 'Import', 111766],
+      ['fpa', 'Factor income paid to abroad', 'Pendapatan faktor ke luar negara', 18022],
+      ['c', 'Private consumption', 'Penggunaan swasta', 76046],
+      ['fra', 'Factor income received from abroad', 'Pendapatan faktor dari luar negara', 10016],
+      ['stok', 'Change in stock', 'Perubahan dalam stok', -1257],
+      ['sub', 'Subsidies', 'Subsidi', 23450],
+      ['privinv', 'Private investment', 'Pelaburan swasta', 16656]
+    ],
+    arahan: 'Based on the data above, calculate the value of:<br><i>Berdasarkan data di atas, hitungkan nilai:</i>',
+    bahagian: [['gdp', 'GDP at market price,'], ['gnp', 'GNP at market price,'], ['gnpfc', 'GNP at factor cost,'], ['ni', 'National income @ NNPfc.']]
+  },
+  { nama: 'SOALAN 2',
+    kepala: ['Items', 'RM (Million)'],
+    item: [
+      ['pit', 'Personal income taxes', '', 600],
+      ['ibt', 'Indirect taxes', '', 8000],
+      ['fra', 'Factor income received from abroad', '', 3200],
+      ['privinv', 'Private investment', '', 12000],
+      ['ssc', 'Social security contribution', '', 500],
+      ['x', 'Export', '', 90000],
+      ['pubinv', 'Public investment', '', 9000],
+      ['sub', 'Subsidies', '', 2500],
+      ['tp', 'Transfer payment', '', 3000],
+      ['fpa', 'Factor income paid to abroad', '', 4100],
+      ['c', 'Private consumption', '', 60000],
+      ['udp', 'Undistributed company profit', '', 1800],
+      ['m', 'Import', '', 80000],
+      ['stok', 'Changes in stock', '', 700],
+      ['cit', 'Company income tax', '', 1200],
+      ['dep', 'Depreciation', '', 4000],
+      ['g', 'Government spending', '', 15000]
+    ],
+    arahan: 'Calculate:',
+    bahagian: [['gdp', 'GDP at market price,'], ['gnp', 'GNP at market price,'], ['gnpfc', 'GNP at factor cost,'],
+      ['ni', 'National income @ NNPfc,'], ['pi', 'Personal income,'], ['di', 'Disposable income.']]
   }
-  return d;
-}
-function niLukis(d) {
-  var h = '', i, hrf = ['i)', 'ii)', 'iii)', 'iv)', 'v)', 'vi)'];
-  h += '<table class="data"><tr><th>ITEMS / <i>ITEM</i></th><th class="rm">RM<br>(Million / <i>Juta</i>)</th></tr>';
-  for (i = 0; i < d.length; i++) h += '<tr><td>' + esc(d[i].en) + ' / <i>' + esc(d[i].ms) + '</i></td><td class="rm">' + koma(d[i].v) + '</td></tr>';
+];
+var HRF = ['i)', 'ii)', 'iii)', 'iv)', 'v)', 'vi)', 'vii)', 'viii)'];
+function niLukis(n) {
+  var s = NI_SOALAN[n], h = '', i, it, jw = niJawapan(s);
+  // butang pilih soalan
+  h += '<div class="s-tab" id="s-tab">';
+  for (i = 0; i < NI_SOALAN.length; i++) h += '<span><button class="' + (i === n ? 'on' : '') + '" data-s="' + i + '">' + esc(NI_SOALAN[i].nama) + '</button></span>';
+  h += '</div>';
+  h += '<table class="data"><tr><th>' + s.kepala[0] + '</th><th class="rm">' + s.kepala[1] + '</th></tr>';
+  for (i = 0; i < s.item.length; i++) {
+    it = s.item[i];
+    h += '<tr><td>' + esc(it[1]) + (it[2] ? ' / <i>' + esc(it[2]) + '</i>' : '') + '</td><td class="rm">' + koma(it[3]) + '</td></tr>';
+  }
   h += '</table>';
-  h += '<div class="arahan">Based on the data above, calculate the value of:<br><i>Berdasarkan data di atas, hitungkan nilai:</i></div>';
+  h += '<div class="arahan">' + s.arahan + '</div>';
   h += '<ol class="bahagian">';
-  var jw = niJawapan(d);
-  for (i = 0; i < NI_BAHAGIAN.length; i++) {
-    h += '<li><div class="j-baris"><span class="hrf">' + hrf[i] + '</span><span>' + esc(NI_BAHAGIAN[i]) + '</span>' +
+  for (i = 0; i < s.bahagian.length; i++) {
+    h += '<li><div class="j-baris"><span class="hrf">' + HRF[i] + '</span><span>' + esc(s.bahagian[i][1]) + '</span>' +
       '<span class="j-sel"><button class="f-btn" data-j="' + i + '">JAWAPAN</button></span></div>' +
-      '<div class="j-isi" id="j-isi-' + i + '">' + jw[i] + '</div></li>';
+      '<div class="j-isi" id="j-isi-' + i + '">' + (jw[s.bahagian[i][0]] || '') + '</div></li>';
   }
   h += '</ol>';
   return h;
 }
 // ───────────── JAWAPAN (butang tepi setiap bahagian: formula + jalan kira menegak) ─────────────
 // Setiap item diasingkan: jalan kira mula dari item sebelumnya sahaja (GNPmp mula dari GDPmp, GNPfc dari GNPmp, ...).
-// Nombor dikira terus dari jadual soalan. Negatif dalam kurungan, macam kertas jawapan.
+// Nombor dikira terus dari jadual soalan; label ikut perkataan soalan itu. Negatif dalam kurungan, macam kertas jawapan.
 function rmTeks(n) { return n < 0 ? '(' + koma(-n) + ')' : koma(n); }
 function kiraJadual(baris) {
-  // baris: [tanda, label (HTML), lajur dalam, lajur luar, kelas]
+  // baris: [tanda, label (HTML), lajur dalam, lajur luar, kelas]; baris null dilangkau (item tiada dalam soalan)
   var h = '<table class="kira"><tr><th></th><th></th><th>RM</th><th>RM</th></tr>', i, b;
   for (i = 0; i < baris.length; i++) {
     b = baris[i];
+    if (!b) continue;
     h += '<tr' + (b[4] ? ' class="' + b[4] + '"' : '') + '><td class="t">' + b[0] + '</td><td>' + b[1] + '</td>' +
       '<td class="n">' + (b[2] === null ? '' : rmTeks(b[2])) + '</td><td class="n n2">' + (b[3] === null ? '' : rmTeks(b[3])) + '</td></tr>';
   }
   return h + '</table>';
 }
-function niJawapan(d) {
-  var v = {}, i;
-  for (i = 0; i < d.length; i++) v[d[i].k] = d[i].v;
-  var inv = v.pubinv + v.privinv, nx = v.x - v.m, gdp = v.c + inv + v.g + nx + v.stok;
-  var nfifa = v.fra - v.fpa, gnp = gdp + nfifa, gnpfc = gnp + v.sub - v.ibt, ni = gnpfc - v.dep;
-  return [
-    '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>' + kiraJadual([
-      ['', 'Private consumption', null, v.c],
-      ['+', 'Public investment', v.pubinv, null],
-      ['', 'Private investment', v.privinv, null],
+function niJawapan(s) {
+  var v = {}, L = {}, i;
+  for (i = 0; i < s.item.length; i++) { v[s.item[i][0]] = s.item[i][3]; L[s.item[i][0]] = esc(s.item[i][1]); }
+  function n(k) { return v[k] || 0; }
+  function r(tanda, k, dalam, luar) { return v[k] === undefined ? null : [tanda, L[k], dalam, luar]; } // baris item soalan
+  var inv = n('pubinv') + n('privinv'), nx = n('x') - n('m'), gdp = n('c') + inv + n('g') + nx + n('stok');
+  var nfifa = n('fra') - n('fpa'), gnp = gdp + nfifa, gnpfc = gnp + n('sub') - n('ibt'), ni = gnpfc - n('dep');
+  var tolak = n('cit') + n('udp') + n('ssc'), pi = ni + n('tp') - tolak, di = pi - n('pit');
+  return {
+    gdp: '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>' + kiraJadual([
+      r('', 'c', null, n('c')),
+      r('+', 'pubinv', n('pubinv'), null),
+      r('', 'privinv', n('privinv'), null),
       ['', 'Total investment', null, inv],
-      ['+', 'Government expenditure', null, v.g],
-      ['(+)', 'Export', v.x, null],
-      ['(-)', 'Import', -v.m, null],
+      r('+', 'g', null, n('g')),
+      r('(+)', 'x', n('x'), null),
+      r('(-)', 'm', -n('m'), null),
       ['', 'Net export', null, nx],
-      ['(+)', 'Change in stock', null, v.stok],
+      r('(+)', 'stok', null, n('stok')),
       ['', 'GDP<sub>mp</sub>', null, gdp, 'akhir']
     ]),
-    '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>' + kiraJadual([
+    gnp: '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>' + kiraJadual([
       ['', 'GDP<sub>mp</sub>', null, gdp],
-      ['', 'FIRA', v.fra, null],
-      ['(-)', 'FIPA', -v.fpa, null],
+      ['', 'FIRA', n('fra'), null],
+      ['(-)', 'FIPA', -n('fpa'), null],
       ['(+)', 'NFIFA', null, nfifa],
       ['', 'GNP<sub>mp</sub>', null, gnp, 'akhir']
     ]),
-    '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>' + kiraJadual([
+    gnpfc: '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>' + kiraJadual([
       ['', 'GNP<sub>mp</sub>', null, gnp],
-      ['+', 'Subsidies', null, v.sub],
-      ['(-)', 'Indirect tax', null, -v.ibt],
+      r('+', 'sub', null, n('sub')),
+      r('(-)', 'ibt', null, -n('ibt')),
       ['', 'GNP<sub>fc</sub>', null, gnpfc, 'akhir']
     ]),
-    '<b>NI / NNP<sub>fc</sub> = GNP<sub>fc</sub> - Depreciation</b>' + kiraJadual([
+    ni: '<b>NI / NNP<sub>fc</sub> = GNP<sub>fc</sub> - Depreciation</b>' + kiraJadual([
       ['', 'GNP<sub>fc</sub>', null, gnpfc],
-      ['(-)', 'Depreciation', null, -v.dep],
+      r('(-)', 'dep', null, -n('dep')),
       ['', 'NI / NNP<sub>fc</sub>', null, ni, 'akhir']
+    ]),
+    pi: '<b>PI = NI + Transfer payment - Company income tax - Undistributed company profit - Social security contribution</b>' + kiraJadual([
+      ['', 'NI / NNP<sub>fc</sub>', null, ni],
+      r('+', 'tp', null, n('tp')),
+      r('(-)', 'cit', -n('cit'), null),
+      r('', 'udp', -n('udp'), null),
+      r('', 'ssc', -n('ssc'), null),
+      ['', 'Total deductions', null, -tolak],
+      ['', 'PI', null, pi, 'akhir']
+    ]),
+    di: '<b>DI = Personal Income (PI) - Personal direct taxes</b>' + kiraJadual([
+      ['', 'PI', null, pi],
+      r('(-)', 'pit', null, -n('pit')),
+      ['', 'DI', null, di, 'akhir']
     ])
-  ];
+  };
 }
 
 // ───────────── FORMULA (kotak di depan soalan; butang tepi setiap item buka formula item itu) ─────────────
@@ -294,11 +340,16 @@ function formulaLukis() {
   };
 }
 
-// Butang JAWAPAN: satu pendengar pada #soalan-isi (buka / tutup kotak jawapan)
+// Butang JAWAPAN dan butang pilih SOALAN: satu pendengar pada #soalan-isi
 $('soalan-isi').onclick = function(e) {
   var ev = e || window.event, t = ev.target || ev.srcElement, k = $('soalan-isi');
-  while (t && t !== k && !(t.getAttribute && t.getAttribute('data-j'))) t = t.parentNode;
+  while (t && t !== k && !(t.getAttribute && (t.getAttribute('data-j') || t.getAttribute('data-s')))) t = t.parentNode;
   if (!t || t === k) return;
+  if (t.getAttribute('data-s')) { // tukar soalan, kekal di bahagian soalan (kotak FORMULA di atas tidak berubah)
+    PILIH.soalan = +t.getAttribute('data-s');
+    lukisSoalan(true);
+    return;
+  }
   var isi = $('j-isi-' + t.getAttribute('data-j')), buka = isi.style.display !== 'block';
   isi.style.display = buka ? 'block' : 'none';
   t.className = 'f-btn' + (buka ? ' on' : '');
@@ -319,8 +370,8 @@ var SEM = [
   { nama: 'SEM 4', subjek: [] },
   { nama: 'SEM 5', subjek: [] }
 ];
-var FORMAT = { ni: { bina: niBina, lukis: niLukis } };
-var PILIH = { sem: null, subjek: null, bab: null };
+var FORMAT = { ni: { lukis: niLukis } };
+var PILIH = { sem: null, subjek: null, bab: null, soalan: 0 };
 
 function butang(teks, kosong) { return '<button class="btn' + (kosong ? ' btn-kosong' : '') + '">' + esc(teks) + '</button>'; }
 function lukisSem() {
@@ -355,15 +406,15 @@ function bukaSubjek(k) {
 function bukaBab(k) {
   var bb = PILIH.subjek.bab[k];
   if (!bb.format) return;
-  PILIH.bab = bb;
+  PILIH.bab = bb; PILIH.soalan = 0;
   $('soalan-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(bb.nama);
   lukisSoalan();
   showScreen('screen-soalan');
 }
-function lukisSoalan() {
+function lukisSoalan(keTab) {
   var f = FORMAT[PILIH.bab.format];
-  $('soalan-isi').innerHTML = f.lukis(f.bina());
-  try { window.scrollTo(0, 0); } catch (e) {}
+  $('soalan-isi').innerHTML = f.lukis(PILIH.soalan || 0);
+  try { if (keTab && $('s-tab').scrollIntoView) $('s-tab').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
 }
 (function() {
   var b = document.querySelectorAll('[data-back]'), i;
