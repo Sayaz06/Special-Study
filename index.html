@@ -68,11 +68,15 @@
     table.kira td.n { width: 23%; text-align: right; white-space: nowrap; }
     table.kira tr.akhir td { font-weight: bold; border-top: 1.5px solid #000; padding-top: 3px; }
     table.kira tr.akhir td.n2 { border-bottom: 3px double #000; }
-    /* Butang pilih soalan (bawah kotak FORMULA) */
-    .s-tab { display: table; width: 100%; border-collapse: separate; border-spacing: 4px 0; margin: 0 0 8px; }
-    .s-tab span { display: table-cell; }
-    .s-tab button { display: block; width: 100%; padding: 10px 2px; font-size: 0.85rem; font-weight: bold; border: 2px solid #000; background: #fff; color: #000; border-radius: 6px; font-family: inherit; cursor: pointer; }
-    .s-tab button.on { background: #000; color: #fff; }
+    /* Tajuk soalan (bawah kotak FORMULA), tanda siap, SKIP + SIAP sebaris, Back atas */
+    .s-tajuk { font-size: 1.1rem; font-weight: bold; text-align: center; border-bottom: 3px solid #000; padding: 4px 0 6px; margin: 0 0 8px; letter-spacing: 1px; }
+    .s-tajuk span { font-size: 0.85rem; font-weight: normal; }
+    .tanda-siap { display: table; width: 100%; border: 2px solid #000; border-radius: 6px; margin: 10px 0 4px; }
+    .tanda-siap span { display: table-cell; vertical-align: middle; padding: 6px 8px; font-size: 0.95rem; font-weight: bold; }
+    .tanda-siap span.t-sel { width: 96px; padding: 3px; text-align: right; }
+    .dua-btn { display: table; width: 100%; border-collapse: separate; border-spacing: 4px 0; }
+    .dua-btn span { display: table-cell; width: 50%; }
+    .btn-atas { margin: 0 0 6px; padding: 8px; }
   </style>
 </head>
 <body>
@@ -101,10 +105,13 @@
 
   <!-- PAGE 4: SOALAN -->
   <div id="screen-soalan" class="screen">
+    <button class="btn btn-back btn-atas" data-back="screen-bab">Back</button>
     <div class="status-bar" id="soalan-status">SOALAN</div>
     <div id="soalan-formula"></div>
     <div id="soalan-isi"></div>
-    <button class="btn btn-back" data-back="screen-bab">Back</button>
+    <div class="tanda-siap" id="tanda-siap"></div>
+    <div class="dua-btn"><span><button class="btn" id="btn-skip">SKIP</button></span><span><button class="btn btn-primary" id="btn-siap">SIAP</button></span></div>
+    <button class="btn btn-back" id="btn-soalan-lepas">Back</button>
   </div>
 
 <script>
@@ -206,10 +213,7 @@ var NI_SOALAN = [
 var HRF = ['i)', 'ii)', 'iii)', 'iv)', 'v)', 'vi)', 'vii)', 'viii)'];
 function niLukis(n) {
   var s = NI_SOALAN[n], h = '', i, it, jw = niJawapan(s);
-  // butang pilih soalan
-  h += '<div class="s-tab" id="s-tab">';
-  for (i = 0; i < NI_SOALAN.length; i++) h += '<span><button class="' + (i === n ? 'on' : '') + '" data-s="' + i + '">' + esc(NI_SOALAN[i].nama) + '</button></span>';
-  h += '</div>';
+  h += '<div class="s-tajuk" id="s-tajuk">' + esc(s.nama) + ' <span>/ ' + NI_SOALAN.length + '</span></div>';
   h += '<table class="data"><tr><th>' + s.kepala[0] + '</th><th class="rm">' + s.kepala[1] + '</th></tr>';
   for (i = 0; i < s.item.length; i++) {
     it = s.item[i];
@@ -365,16 +369,11 @@ function formulaLukis() {
   };
 }
 
-// Butang JAWAPAN dan butang pilih SOALAN: satu pendengar pada #soalan-isi
+// Butang JAWAPAN: satu pendengar pada #soalan-isi (buka / tutup kotak jawapan)
 $('soalan-isi').onclick = function(e) {
   var ev = e || window.event, t = ev.target || ev.srcElement, k = $('soalan-isi');
-  while (t && t !== k && !(t.getAttribute && (t.getAttribute('data-j') || t.getAttribute('data-s')))) t = t.parentNode;
+  while (t && t !== k && !(t.getAttribute && t.getAttribute('data-j'))) t = t.parentNode;
   if (!t || t === k) return;
-  if (t.getAttribute('data-s')) { // tukar soalan, kekal di bahagian soalan (kotak FORMULA di atas tidak berubah)
-    PILIH.soalan = +t.getAttribute('data-s');
-    lukisSoalan(true);
-    return;
-  }
   var isi = $('j-isi-' + t.getAttribute('data-j')), buka = isi.style.display !== 'block';
   isi.style.display = buka ? 'block' : 'none';
   t.className = 'f-btn' + (buka ? ' on' : '');
@@ -395,7 +394,7 @@ var SEM = [
   { nama: 'SEM 4', subjek: [] },
   { nama: 'SEM 5', subjek: [] }
 ];
-var FORMAT = { ni: { lukis: niLukis } };
+var FORMAT = { ni: { lukis: niLukis, soalan: NI_SOALAN } };
 var PILIH = { sem: null, subjek: null, bab: null, soalan: 0 };
 
 function butang(teks, kosong) { return '<button class="btn' + (kosong ? ' btn-kosong' : '') + '">' + esc(teks) + '</button>'; }
@@ -436,11 +435,44 @@ function bukaBab(k) {
   lukisSoalan();
   showScreen('screen-soalan');
 }
-function lukisSoalan(keTab) {
+function lukisSoalan(keTajuk) {
   var f = FORMAT[PILIH.bab.format];
   $('soalan-isi').innerHTML = f.lukis(PILIH.soalan || 0);
-  try { if (keTab && $('s-tab').scrollIntoView) $('s-tab').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
+  siapLukis();
+  try { if (keTajuk && $('s-tajuk').scrollIntoView) $('s-tajuk').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
 }
+// ───────────── SIAP / SKIP (rekod berapa kali setiap soalan siap; disimpan dalam peranti, Firebase kemudian) ─────────────
+// SIAP = tambah 1 dan pergi ke soalan seterusnya. SKIP = terus ke soalan seterusnya. Selepas soalan akhir, kembali ke soalan 1.
+// TOLAK 1 = betulkan kalau tersalah tekan SIAP. Back bawah = soalan sebelum (Back atas = page bab).
+var SIAP_KUNCI = 'specialstudy_siap';
+function siapBaca() { try { return JSON.parse(localStorage.getItem(SIAP_KUNCI) || '{}') || {}; } catch (e) { return {}; } }
+function siapSimpan(o) { try { localStorage.setItem(SIAP_KUNCI, JSON.stringify(o)); } catch (e) {} }
+function siapKunci() { return PILIH.bab.format + '|' + FORMAT[PILIH.bab.format].soalan[PILIH.soalan || 0].nama; }
+function siapLukis() {
+  var n = siapBaca()[siapKunci()] || 0, k = $('tanda-siap');
+  k.innerHTML = n ? '<span>SIAP: ' + n + ' kali</span><span class="t-sel"><button class="f-btn" id="btn-siap-tolak">TOLAK 1</button></span>' :
+    '<span>Belum siap</span>';
+  if (n) $('btn-siap-tolak').onclick = function() {
+    var o = siapBaca(), kk = siapKunci();
+    o[kk] = (o[kk] || 0) - 1;
+    if (o[kk] <= 0) delete o[kk];
+    siapSimpan(o); siapLukis();
+  };
+  $('btn-soalan-lepas').style.display = (PILIH.soalan || 0) > 0 ? 'block' : 'none';
+}
+function soalanPergi(n) {
+  var jum = FORMAT[PILIH.bab.format].soalan.length;
+  PILIH.soalan = (n + jum) % jum;
+  lukisSoalan(true);
+}
+$('btn-skip').onclick = function() { soalanPergi((PILIH.soalan || 0) + 1); };
+$('btn-siap').onclick = function() {
+  var o = siapBaca(), k = siapKunci();
+  o[k] = (o[k] || 0) + 1;
+  siapSimpan(o);
+  soalanPergi((PILIH.soalan || 0) + 1);
+};
+$('btn-soalan-lepas').onclick = function() { if ((PILIH.soalan || 0) > 0) soalanPergi(PILIH.soalan - 1); };
 (function() {
   var b = document.querySelectorAll('[data-back]'), i;
   for (i = 0; i < b.length; i++) b[i].onclick = function() { showScreen(this.getAttribute('data-back')); };
