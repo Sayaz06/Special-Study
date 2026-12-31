@@ -146,10 +146,9 @@ var NI_BAHAGIAN = [
   'GDP at market price,',
   'GNP at market price,',
   'GNP at factor cost,',
-  'National income @ NNPfc,',
-  'Personal income,',
-  'Disposable income.'
+  'National income @ NNPfc.'
 ];
+// Personal income dan Disposable income tiada dalam soalan pertama ini (formula kekal dalam kotak FORMULA untuk soalan seterusnya).
 function niBina() {
   var d = [], i, it;
   for (i = 0; i < NI_ITEM.length; i++) {
@@ -223,12 +222,7 @@ function niJawapan(d) {
       ['', 'GNP<sub>fc</sub>', null, gnpfc],
       ['(-)', 'Depreciation', null, -v.dep],
       ['', 'NI / NNP<sub>fc</sub>', null, ni, 'akhir']
-    ]),
-    '<b>PI = National Income + Transfer payment - Corporate income tax - Undistributed company profit - Social security contribution</b>' +
-      '<div class="j-nota">Jadual soalan ini tiada transfer payment, corporate income tax, undistributed company profit atau social security ' +
-      'contribution, jadi Personal income tidak dapat dikira dengan data ini.</div>',
-    '<b>DI = Personal Income (PI) - Personal direct taxes</b>' +
-      '<div class="j-nota">Perlukan Personal income dan personal direct taxes, yang tiada dalam jadual soalan ini.</div>'
+    ])
   ];
 }
 
