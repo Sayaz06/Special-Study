@@ -376,7 +376,6 @@ function formulaLukis(kekal) {
     if (!t || t === kotak) return;
     if (t.getAttribute('data-ftutup')) { FORMULA_BUKA = !FORMULA_BUKA; formulaLukis(true); return; }
     var n = t.getAttribute('data-f'), isi = $('f-isi-' + n), buka = isi.style.display !== 'block';
-
     isi.style.display = buka ? 'block' : 'none';
     t.className = 'f-btn' + (buka ? ' on' : '');
     t.innerHTML = buka ? 'TUTUP' : 'FORMULA';
