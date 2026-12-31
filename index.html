@@ -67,7 +67,6 @@
   <div id="screen-soalan" class="screen">
     <div class="status-bar" id="soalan-status">SOALAN</div>
     <div id="soalan-isi"></div>
-    <button class="btn btn-primary" id="btn-soalan-baru">SOALAN BARU</button>
     <button class="btn btn-back" data-back="screen-bab">Back</button>
   </div>
 
@@ -92,22 +91,22 @@ function showScreen(id) {
 }
 
 // ───────────── FORMAT: ECONOMICS BAB 2 (National Income Accounting) ─────────────
-// Jadual item dwibahasa (RM juta) + "calculate the value of". Soalan pertama = data tutorial (gambar 31 Dis).
-// SOALAN BARU: nilai rawak dalam julat munasabah, susunan item dikocok, supaya tidak hafal nombor atau kedudukan.
+// Jadual item dwibahasa (RM juta) + "calculate the value of". Soalan SALINAN TEPAT kertas pengguna (gambar 31 Dis).
+// Soalan lain (rawak / reka) belum dibuat: pengguna mahu siapkan format jawapan dahulu.
 var NI_ITEM = [
-  // [kunci, English, Melayu, nilai tutorial, min, maks]
-  ['pubinv', 'Public investment', 'Pelaburan awam', 34041, 15000, 50000],
-  ['dep', 'Depreciation', 'Susut nilai', 3560, 1500, 9000],
-  ['x', 'Export', 'Eksport', 114760, 60000, 160000],
-  ['g', 'Government expenditure', 'Perbelanjaan kerajaan', 19304, 8000, 35000],
-  ['ibt', 'Indirect business tax', 'Cukai perniagaan tidak langsung', 25150, 8000, 35000],
-  ['m', 'Import', 'Import', 111766, 0, 0],
-  ['fpa', 'Factor income paid to abroad', 'Pendapatan faktor ke luar negara', 18022, 6000, 25000],
-  ['c', 'Private consumption', 'Penggunaan swasta', 76046, 40000, 120000],
-  ['fra', 'Factor income received from abroad', 'Pendapatan faktor dari luar negara', 10016, 3000, 20000],
-  ['stok', 'Change in stock', 'Perubahan dalam stok', -1257, -3000, 3000],
-  ['sub', 'Subsidies', 'Subsidi', 23450, 3000, 30000],
-  ['privinv', 'Private investment', 'Pelaburan swasta', 16656, 8000, 40000]
+  // [kunci, English, Melayu, nilai]
+  ['pubinv', 'Public investment', 'Pelaburan awam', 34041],
+  ['dep', 'Depreciation', 'Susut nilai', 3560],
+  ['x', 'Export', 'Eksport', 114760],
+  ['g', 'Government expenditure', 'Perbelanjaan kerajaan', 19304],
+  ['ibt', 'Indirect business tax', 'Cukai perniagaan tidak langsung', 25150],
+  ['m', 'Import', 'Import', 111766],
+  ['fpa', 'Factor income paid to abroad', 'Pendapatan faktor ke luar negara', 18022],
+  ['c', 'Private consumption', 'Penggunaan swasta', 76046],
+  ['fra', 'Factor income received from abroad', 'Pendapatan faktor dari luar negara', 10016],
+  ['stok', 'Change in stock', 'Perubahan dalam stok', -1257],
+  ['sub', 'Subsidies', 'Subsidi', 23450],
+  ['privinv', 'Private investment', 'Pelaburan swasta', 16656]
 ];
 // Bahagian soalan (disahkan pengguna 31 Dis, gambar kedua)
 var NI_BAHAGIAN = [
@@ -118,27 +117,16 @@ var NI_BAHAGIAN = [
   'Personal income,',
   'Disposable income.'
 ];
-function niBina(tutorial) {
-  var d = [], i, it, v, x = 0;
+function niBina() {
+  var d = [], i, it;
   for (i = 0; i < NI_ITEM.length; i++) {
     it = NI_ITEM[i];
-    if (tutorial) v = it[3];
-    else if (it[0] === 'm') v = 0; // import dikira selepas eksport
-    else if (it[0] === 'stok') { v = rawak(it[4], it[5]); if (v === 0) v = -1; }
-    else v = rawak(it[4], it[5]);
-    if (it[0] === 'x') x = v;
-    d.push({ k: it[0], en: it[1], ms: it[2], v: v });
-  }
-  if (!tutorial) {
-    for (i = 0; i < d.length; i++) if (d[i].k === 'm') d[i].v = Math.round(x * rawak(85, 112) / 100); // import dekat eksport
-    // kocok susunan (Fisher-Yates)
-    for (i = d.length - 1; i > 0; i--) { var j = rawak(0, i), t = d[i]; d[i] = d[j]; d[j] = t; }
+    d.push({ k: it[0], en: it[1], ms: it[2], v: it[3] });
   }
   return d;
 }
-function niLukis(d, tutorial) {
+function niLukis(d) {
   var h = '', i, hrf = ['i)', 'ii)', 'iii)', 'iv)', 'v)', 'vi)'];
-  h += '<div class="soalan-label">' + (tutorial ? 'Soalan tutorial (data asal)' : 'Soalan rawak') + '</div>';
   h += '<table class="data"><tr><th>ITEMS / <i>ITEM</i></th><th class="rm">RM<br>(Million / <i>Juta</i>)</th></tr>';
   for (i = 0; i < d.length; i++) h += '<tr><td>' + esc(d[i].en) + ' / <i>' + esc(d[i].ms) + '</i></td><td class="rm">' + koma(d[i].v) + '</td></tr>';
   h += '</table>';
@@ -164,7 +152,7 @@ var SEM = [
   { nama: 'SEM 5', subjek: [] }
 ];
 var FORMAT = { ni: { bina: niBina, lukis: niLukis } };
-var PILIH = { sem: null, subjek: null, bab: null, kali: 0 };
+var PILIH = { sem: null, subjek: null, bab: null };
 
 function butang(teks, kosong) { return '<button class="btn' + (kosong ? ' btn-kosong' : '') + '">' + esc(teks) + '</button>'; }
 function lukisSem() {
@@ -199,18 +187,16 @@ function bukaSubjek(k) {
 function bukaBab(k) {
   var bb = PILIH.subjek.bab[k];
   if (!bb.format) return;
-  PILIH.bab = bb; PILIH.kali = 0;
+  PILIH.bab = bb;
   $('soalan-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(bb.nama);
-  soalanBaru();
+  lukisSoalan();
   showScreen('screen-soalan');
 }
-function soalanBaru() {
-  var f = FORMAT[PILIH.bab.format], tutorial = PILIH.kali === 0;
-  PILIH.kali++;
-  $('soalan-isi').innerHTML = f.lukis(f.bina(tutorial), tutorial);
+function lukisSoalan() {
+  var f = FORMAT[PILIH.bab.format];
+  $('soalan-isi').innerHTML = f.lukis(f.bina());
   try { window.scrollTo(0, 0); } catch (e) {}
 }
-$('btn-soalan-baru').onclick = soalanBaru;
 (function() {
   var b = document.querySelectorAll('[data-back]'), i;
   for (i = 0; i < b.length; i++) b[i].onclick = function() { showScreen(this.getAttribute('data-back')); };
