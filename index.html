@@ -26,6 +26,19 @@
     .footer { text-align: center; font-size: 0.65rem; color: #666; margin-top: 10px; }
     /* Jadual soalan: bentuk kertas soalan (dwibahasa, sempadan penuh) */
     .soalan-label { font-size: 0.8rem; font-weight: bold; margin: 2px 0 4px; }
+    /* Kotak FORMULA (aliran macam lakaran pengguna: Start > GDPmp > GNPmp > GNPfc > NNPfc/NI > PI > DI) */
+    .formula { border: 2px solid #000; border-radius: 6px; padding: 8px 8px 10px; margin: 0 0 12px; }
+    .formula-tajuk { font-size: 0.8rem; font-weight: bold; text-align: center; letter-spacing: 1px; margin-bottom: 6px; }
+    .f-mula { font-size: 0.9rem; font-weight: bold; margin-left: 6px; }
+    .f-nod { display: table; width: 100%; border: 2px solid #000; border-radius: 6px; }
+    .f-nod span { display: table-cell; vertical-align: middle; padding: 6px 8px; font-size: 1rem; font-weight: bold; }
+    .f-nod span.f-sel { width: 96px; padding: 3px; text-align: right; }
+    .f-btn { width: 100%; padding: 7px 4px; font-size: 0.72rem; font-weight: bold; border: 2px solid #000; background: #fff; color: #000; border-radius: 5px; font-family: inherit; cursor: pointer; }
+    .f-btn.on { background: #000; color: #fff; }
+    .f-langkah { margin-left: 18px; border-left: 2px solid #000; padding: 6px 0 6px 12px; font-size: 0.82rem; line-height: 1.35; }
+    .f-panah { width: 0; height: 0; margin-left: 13px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #000; }
+    .f-isi { display: none; border: 2px dashed #000; padding: 6px 8px; margin: 4px 0 0; font-size: 0.85rem; line-height: 1.45; }
+    .f-isi b { display: block; margin-bottom: 3px; }
     table.data { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 0.86rem; line-height: 1.25; }
     table.data th, table.data td { border: 1.5px solid #000; padding: 4px 5px; vertical-align: top; }
     table.data th { font-weight: bold; text-align: center; vertical-align: middle; }
@@ -66,6 +79,7 @@
   <!-- PAGE 4: SOALAN -->
   <div id="screen-soalan" class="screen">
     <div class="status-bar" id="soalan-status">SOALAN</div>
+    <div id="soalan-formula"></div>
     <div id="soalan-isi"></div>
     <button class="btn btn-back" data-back="screen-bab">Back</button>
   </div>
@@ -87,6 +101,7 @@ function koma(n) {
 function showScreen(id) {
   var s = document.querySelectorAll('.screen'), i;
   for (i = 0; i < s.length; i++) s[i].className = 'screen' + (s[i].id === id ? ' active' : '');
+  if (id === 'screen-soalan') formulaLukis(); // kotak FORMULA ikut format bab, di depan sekali sebelum soalan
   try { window.scrollTo(0, 0); } catch (e) {}
 }
 
@@ -135,6 +150,51 @@ function niLukis(d) {
   for (i = 0; i < NI_BAHAGIAN.length; i++) h += '<li><span class="hrf">' + hrf[i] + '</span><span>' + esc(NI_BAHAGIAN[i]) + '</span></li>';
   h += '</ol>';
   return h;
+}
+
+// ───────────── FORMULA (kotak di depan soalan; butang tepi setiap item buka formula item itu) ─────────────
+// Aliran disalin dari lakaran pengguna 31 Dis. Isi butang: menunggu semakan pengguna ("nnti saya check balik").
+var NI_FORMULA = {
+  mula: 'Start',
+  langkah: [
+    // [langkah sebelum item, nama item (HTML), isi butang (HTML)]
+    ['C + I + G + (X - M) + &Delta; inventory', 'GDP<sub>mp</sub>',
+      '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>C = Private consumption<br>I = Public investment + Private investment<br>' +
+      'G = Government expenditure<br>X = Export<br>M = Import<br>&Delta; inventory = Change in stock'],
+    ['+ NFIFA', 'GNP<sub>mp</sub>',
+      '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>NFIFA = Factor income received from abroad - Factor income paid to abroad'],
+    ['+ Subsidies<br>(-) Indirect taxes', 'GNP<sub>fc</sub>',
+      '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>'],
+    ['(-) Depreciation / Capital Consumption Expenditure @ Allowance', 'NNP<sub>fc</sub> / NI',
+      '<b>NNP<sub>fc</sub> / NI = GNP<sub>fc</sub> - Depreciation</b>Depreciation = Capital Consumption Expenditure @ Allowance'],
+    ['Formula Personal income = tambah yang diterima dan tolak yang tidak sampai ke tangan', 'PI',
+      '<b>PI = NI + yang diterima - yang tidak sampai ke tangan</b>'],
+    ['(-) Personal income tax (cukai pendapatan individu)', 'DI',
+      '<b>DI = PI - Personal income tax</b>Personal income tax = cukai pendapatan individu']
+  ]
+};
+var FORMULA = { ni: NI_FORMULA };
+function formulaLukis() {
+  var kotak = $('soalan-formula'), f = PILIH.bab && FORMULA[PILIH.bab.format], h, i, L;
+  if (!kotak) return;
+  if (!f) { kotak.innerHTML = ''; return; }
+  h = '<div class="formula"><div class="formula-tajuk">FORMULA</div><div class="f-mula">' + esc(f.mula) + '</div>';
+  for (i = 0; i < f.langkah.length; i++) {
+    L = f.langkah[i];
+    h += '<div class="f-langkah">' + L[0] + '</div><div class="f-panah"></div>';
+    h += '<div class="f-nod"><span>' + L[1] + '</span><span class="f-sel"><button class="f-btn" data-f="' + i + '">FORMULA</button></span></div>';
+    h += '<div class="f-isi" id="f-isi-' + i + '">' + L[2] + '</div>';
+  }
+  kotak.innerHTML = h + '</div>';
+  kotak.onclick = function(e) {
+    var t = (e || window.event).target || (e || window.event).srcElement;
+    while (t && t !== kotak && !(t.getAttribute && t.getAttribute('data-f'))) t = t.parentNode;
+    if (!t || t === kotak) return;
+    var n = t.getAttribute('data-f'), isi = $('f-isi-' + n), buka = isi.style.display !== 'block';
+    isi.style.display = buka ? 'block' : 'none';
+    t.className = 'f-btn' + (buka ? ' on' : '');
+    t.innerHTML = buka ? 'TUTUP' : 'FORMULA';
+  };
 }
 
 // ───────────── DATA: SEMESTER > SUBJEK > BAB ─────────────
