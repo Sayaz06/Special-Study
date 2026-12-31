@@ -52,9 +52,22 @@
     table.data th.rm { width: 30%; font-size: 0.8rem; }
     .arahan { font-size: 0.9rem; line-height: 1.35; margin: 4px 0 6px; }
     ol.bahagian { list-style: none; margin: 0 0 10px; }
-    ol.bahagian li { display: table; width: 100%; font-size: 0.88rem; line-height: 1.3; margin: 0 0 5px; }
-    ol.bahagian li span { display: table-cell; }
+    ol.bahagian li { display: block; font-size: 0.88rem; line-height: 1.3; margin: 0 0 6px; }
+    ol.bahagian .j-baris { display: table; width: 100%; }
+    ol.bahagian .j-baris > span { display: table-cell; vertical-align: middle; }
     ol.bahagian li span.hrf { width: 38px; }
+    ol.bahagian .j-baris > span.j-sel { width: 96px; padding-left: 4px; }
+    /* Kotak JAWAPAN: formula + jalan kira menegak (dua lajur RM macam kertas jawapan) */
+    .j-isi { display: none; border: 2px dashed #000; padding: 6px 6px 8px; margin: 4px 0 4px; }
+    .j-isi b { display: block; margin-bottom: 5px; font-size: 0.85rem; }
+    .j-nota { font-size: 0.8rem; margin-top: 4px; }
+    table.kira { width: 100%; border-collapse: collapse; font-size: 0.82rem; line-height: 1.25; }
+    table.kira th { font-size: 0.72rem; text-align: right; padding: 0 3px 2px; }
+    table.kira td { padding: 2px 3px; vertical-align: top; }
+    table.kira td.t { width: 24px; white-space: nowrap; }
+    table.kira td.n { width: 23%; text-align: right; white-space: nowrap; }
+    table.kira tr.akhir td { font-weight: bold; border-top: 1.5px solid #000; padding-top: 3px; }
+    table.kira tr.akhir td.n2 { border-bottom: 3px double #000; }
   </style>
 </head>
 <body>
@@ -152,9 +165,71 @@ function niLukis(d) {
   h += '</table>';
   h += '<div class="arahan">Based on the data above, calculate the value of:<br><i>Berdasarkan data di atas, hitungkan nilai:</i></div>';
   h += '<ol class="bahagian">';
-  for (i = 0; i < NI_BAHAGIAN.length; i++) h += '<li><span class="hrf">' + hrf[i] + '</span><span>' + esc(NI_BAHAGIAN[i]) + '</span></li>';
+  var jw = niJawapan(d);
+  for (i = 0; i < NI_BAHAGIAN.length; i++) {
+    h += '<li><div class="j-baris"><span class="hrf">' + hrf[i] + '</span><span>' + esc(NI_BAHAGIAN[i]) + '</span>' +
+      '<span class="j-sel"><button class="f-btn" data-j="' + i + '">JAWAPAN</button></span></div>' +
+      '<div class="j-isi" id="j-isi-' + i + '">' + jw[i] + '</div></li>';
+  }
   h += '</ol>';
   return h;
+}
+// ───────────── JAWAPAN (butang tepi setiap bahagian: formula + jalan kira menegak) ─────────────
+// Setiap item diasingkan: jalan kira mula dari item sebelumnya sahaja (GNPmp mula dari GDPmp, GNPfc dari GNPmp, ...).
+// Nombor dikira terus dari jadual soalan. Negatif dalam kurungan, macam kertas jawapan.
+function rmTeks(n) { return n < 0 ? '(' + koma(-n) + ')' : koma(n); }
+function kiraJadual(baris) {
+  // baris: [tanda, label (HTML), lajur dalam, lajur luar, kelas]
+  var h = '<table class="kira"><tr><th></th><th></th><th>RM</th><th>RM</th></tr>', i, b;
+  for (i = 0; i < baris.length; i++) {
+    b = baris[i];
+    h += '<tr' + (b[4] ? ' class="' + b[4] + '"' : '') + '><td class="t">' + b[0] + '</td><td>' + b[1] + '</td>' +
+      '<td class="n">' + (b[2] === null ? '' : rmTeks(b[2])) + '</td><td class="n n2">' + (b[3] === null ? '' : rmTeks(b[3])) + '</td></tr>';
+  }
+  return h + '</table>';
+}
+function niJawapan(d) {
+  var v = {}, i;
+  for (i = 0; i < d.length; i++) v[d[i].k] = d[i].v;
+  var inv = v.pubinv + v.privinv, nx = v.x - v.m, gdp = v.c + inv + v.g + nx + v.stok;
+  var nfifa = v.fra - v.fpa, gnp = gdp + nfifa, gnpfc = gnp + v.sub - v.ibt, ni = gnpfc - v.dep;
+  return [
+    '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>' + kiraJadual([
+      ['', 'Private consumption', null, v.c],
+      ['+', 'Public investment', v.pubinv, null],
+      ['', 'Private investment', v.privinv, null],
+      ['', 'Total investment', null, inv],
+      ['+', 'Government expenditure', null, v.g],
+      ['(+)', 'Export', v.x, null],
+      ['(-)', 'Import', -v.m, null],
+      ['', 'Net export', null, nx],
+      ['(+)', 'Change in stock', null, v.stok],
+      ['', 'GDP<sub>mp</sub>', null, gdp, 'akhir']
+    ]),
+    '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>' + kiraJadual([
+      ['', 'GDP<sub>mp</sub>', null, gdp],
+      ['', 'FIRA', v.fra, null],
+      ['(-)', 'FIPA', -v.fpa, null],
+      ['(+)', 'NFIFA', null, nfifa],
+      ['', 'GNP<sub>mp</sub>', null, gnp, 'akhir']
+    ]),
+    '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>' + kiraJadual([
+      ['', 'GNP<sub>mp</sub>', null, gnp],
+      ['+', 'Subsidies', null, v.sub],
+      ['(-)', 'Indirect tax', null, -v.ibt],
+      ['', 'GNP<sub>fc</sub>', null, gnpfc, 'akhir']
+    ]),
+    '<b>NI / NNP<sub>fc</sub> = GNP<sub>fc</sub> - Depreciation</b>' + kiraJadual([
+      ['', 'GNP<sub>fc</sub>', null, gnpfc],
+      ['(-)', 'Depreciation', null, -v.dep],
+      ['', 'NI / NNP<sub>fc</sub>', null, ni, 'akhir']
+    ]),
+    '<b>PI = National Income + Transfer payment - Corporate income tax - Undistributed company profit - Social security contribution</b>' +
+      '<div class="j-nota">Jadual soalan ini tiada transfer payment, corporate income tax, undistributed company profit atau social security ' +
+      'contribution, jadi Personal income tidak dapat dikira dengan data ini.</div>',
+    '<b>DI = Personal Income (PI) - Personal direct taxes</b>' +
+      '<div class="j-nota">Perlukan Personal income dan personal direct taxes, yang tiada dalam jadual soalan ini.</div>'
+  ];
 }
 
 // ───────────── FORMULA (kotak di depan soalan; butang tepi setiap item buka formula item itu) ─────────────
@@ -224,6 +299,17 @@ function formulaLukis() {
     t.innerHTML = buka ? 'TUTUP' : 'FORMULA';
   };
 }
+
+// Butang JAWAPAN: satu pendengar pada #soalan-isi (buka / tutup kotak jawapan)
+$('soalan-isi').onclick = function(e) {
+  var ev = e || window.event, t = ev.target || ev.srcElement, k = $('soalan-isi');
+  while (t && t !== k && !(t.getAttribute && t.getAttribute('data-j'))) t = t.parentNode;
+  if (!t || t === k) return;
+  var isi = $('j-isi-' + t.getAttribute('data-j')), buka = isi.style.display !== 'block';
+  isi.style.display = buka ? 'block' : 'none';
+  t.className = 'f-btn' + (buka ? ' on' : '');
+  t.innerHTML = buka ? 'TUTUP' : 'JAWAPAN';
+};
 
 // ───────────── DATA: SEMESTER > SUBJEK > BAB ─────────────
 // bab.format = fungsi format. Bab tanpa format = belum dibina (dipapar kelabu).
