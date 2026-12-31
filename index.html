@@ -27,9 +27,13 @@
     /* Jadual soalan: bentuk kertas soalan (dwibahasa, sempadan penuh) */
     .soalan-label { font-size: 0.8rem; font-weight: bold; margin: 2px 0 4px; }
     /* Kotak FORMULA (aliran macam lakaran pengguna: Start > GDPmp > GNPmp > GNPfc > NNPfc/NI > PI > DI) */
-    .formula { border: 2px solid #000; border-radius: 6px; padding: 8px 8px 10px; margin: 0 0 12px; }
-    .formula-tajuk { font-size: 0.8rem; font-weight: bold; text-align: center; letter-spacing: 1px; margin-bottom: 6px; }
-    .f-mula { font-size: 0.9rem; font-weight: bold; margin-left: 6px; }
+    .formula { border: 3px solid #000; border-radius: 10px; padding: 5px 8px 7px; margin: 0 0 10px; }
+    /* Kepala kotak FORMULA: gaya kotak COACH Kindle Ringan (label hitam, teks kecil, BUKA / TUTUP kanan; tertutup secara lalai) */
+    .f-kepala { overflow: hidden; }
+    .f-pil { background: #000; color: #fff; font-weight: bold; font-size: 0.8rem; padding: 1px 7px; border-radius: 5px; }
+    .f-kecil { font-size: 0.8rem; }
+    .f-tutup { float: right; padding: 4px 9px; margin: 0; font-family: inherit; font-size: 0.85rem; font-weight: bold; border: 2px solid #000; border-radius: 10px; background: #fff; color: #000; cursor: pointer; }
+    .f-mula { font-size: 0.9rem; font-weight: bold; margin: 8px 0 0 6px; }
     .f-nod { display: table; width: 100%; border: 2px solid #000; border-radius: 6px; }
     .f-nod span { display: table-cell; vertical-align: middle; padding: 6px 8px; font-size: 1rem; font-weight: bold; }
     .f-nod span.f-sel { width: 96px; padding: 3px; text-align: right; }
@@ -346,23 +350,33 @@ var NI_FORMULA = {
   ]
 };
 var FORMULA = { ni: NI_FORMULA };
-function formulaLukis() {
+var FORMULA_BUKA = false;
+// kekal = true: lukis semula ikut keadaan sekarang (butang BUKA / TUTUP). Tanpa kekal (masuk page soalan): tertutup.
+function formulaLukis(kekal) {
   var kotak = $('soalan-formula'), f = PILIH.bab && FORMULA[PILIH.bab.format], h, i, L;
   if (!kotak) return;
   if (!f) { kotak.innerHTML = ''; return; }
-  h = '<div class="formula"><div class="formula-tajuk">FORMULA</div><div class="f-mula">' + esc(f.mula) + '</div>';
-  for (i = 0; i < f.langkah.length; i++) {
-    L = f.langkah[i];
-    h += '<div class="f-langkah">' + L[0] + '</div><div class="f-panah"></div>';
-    h += '<div class="f-nod"><span>' + L[1] + '</span><span class="f-sel"><button class="f-btn" data-f="' + i + '">FORMULA</button></span></div>';
-    h += '<div class="f-isi" id="f-isi-' + i + '">' + L[2] + '</div>';
+  if (!kekal) FORMULA_BUKA = false;
+  h = '<div class="formula"><div class="f-kepala"><span class="f-pil">FORMULA</span>' +
+    '<span class="f-kecil"> ' + (FORMULA_BUKA ? 'Start hingga DI' : 'Lihat formula bab ini') + '</span>' +
+    '<button class="f-tutup" data-ftutup="1">' + (FORMULA_BUKA ? 'TUTUP' : 'BUKA') + '</button></div>';
+  if (FORMULA_BUKA) {
+    h += '<div class="f-mula">' + esc(f.mula) + '</div>';
+    for (i = 0; i < f.langkah.length; i++) {
+      L = f.langkah[i];
+      h += '<div class="f-langkah">' + L[0] + '</div><div class="f-panah"></div>';
+      h += '<div class="f-nod"><span>' + L[1] + '</span><span class="f-sel"><button class="f-btn" data-f="' + i + '">FORMULA</button></span></div>';
+      h += '<div class="f-isi" id="f-isi-' + i + '">' + L[2] + '</div>';
+    }
   }
   kotak.innerHTML = h + '</div>';
   kotak.onclick = function(e) {
     var t = (e || window.event).target || (e || window.event).srcElement;
-    while (t && t !== kotak && !(t.getAttribute && t.getAttribute('data-f'))) t = t.parentNode;
+    while (t && t !== kotak && !(t.getAttribute && (t.getAttribute('data-f') || t.getAttribute('data-ftutup')))) t = t.parentNode;
     if (!t || t === kotak) return;
+    if (t.getAttribute('data-ftutup')) { FORMULA_BUKA = !FORMULA_BUKA; formulaLukis(true); return; }
     var n = t.getAttribute('data-f'), isi = $('f-isi-' + n), buka = isi.style.display !== 'block';
+
     isi.style.display = buka ? 'block' : 'none';
     t.className = 'f-btn' + (buka ? ' on' : '');
     t.innerHTML = buka ? 'TUTUP' : 'FORMULA';
