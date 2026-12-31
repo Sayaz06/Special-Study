@@ -128,9 +128,11 @@ function $(id) { return document.getElementById(id); }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function rawak(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 function koma(n) {
-  var s = String(Math.abs(n)), o = '';
+  // nombor berkoma ribu; perpuluhan (contoh per capita income) dipapar 2 tempat
+  var a = Math.abs(n), b = Math.floor(a), s = String(b), o = '', d = '';
+  if (a !== b) d = '.' + String(Math.round((a - b) * 100) + 100).slice(1);
   while (s.length > 3) { o = ',' + s.slice(-3) + o; s = s.slice(0, -3); }
-  return (n < 0 ? '-' : '') + s + o;
+  return (n < 0 ? '-' : '') + s + o + d;
 }
 function showScreen(id) {
   var s = document.querySelectorAll('.screen'), i;
@@ -144,7 +146,8 @@ function showScreen(id) {
 // Kunci standard (untuk jalan kira): c, pubinv, privinv, g, x, m, stok, fra, fpa, sub, ibt, dep, cit, udp, ssc, pit.
 // PI tambah (transfer payment, ikut nota): tp, ub (unemployment benefits), pen (pension payments), igl (int. on government loan),
 //   icl (interest on consumer loan). PI tolak: cit, udp, ssc, epf, socso, zakat.
-// Bahagian: [kunci jawapan, teks]. Kunci jawapan: gdp, gnp, gnpfc, ni, pi, di.
+// pop = population (juta orang); item boleh ada unsur ke-5 = teks paparan (contoh '25 million').
+// Bahagian: [kunci jawapan, teks]. Kunci jawapan: gdp, gnp, gnpfc, ni, pi, di, pk (per capita income).
 var NI_SOALAN = [
   { nama: 'SOALAN 1',
     kepala: ['ITEMS / <i>ITEM</i>', 'RM<br>(Million / <i>Juta</i>)'],
@@ -240,6 +243,32 @@ var NI_SOALAN = [
     arahan: 'Calculate:',
     bahagian: [['gdp', 'GDP at market price,'], ['gnp', 'GNP at market price,'], ['gnpfc', 'GNP at factor cost,'],
       ['ni', 'National income @ NNPfc,'], ['pi', 'Personal income,'], ['di', 'Disposable income.']]
+  },
+  { nama: 'SOALAN 5',
+    kepala: ['Items', 'RM (Million)'],
+    item: [
+      ['c', 'Private consumption', '', 320000],
+      ['privinv', 'Private investment', '', 85000],
+      ['pubinv', 'Public investment', '', 40000],
+      ['g', 'Government spending', '', 95000],
+      ['x', 'Exports', '', 410000],
+      ['m', 'Imports', '', 450000],
+      ['stok', 'Changes in stock', '', 3200],
+      ['ibt', 'Indirect taxes', '', 22000],
+      ['sub', 'Subsidies', '', 9000],
+      ['fra', 'Factor income received from abroad', '', 15000],
+      ['fpa', 'Factor income paid abroad', '', 28500],
+      ['dep', 'Depreciation', '', 14000],
+      ['udp', 'Retained earnings (undistributed profit)', '', 6500],
+      ['cit', 'Company income tax', '', 5200],
+      ['epf', 'EPF contribution', '', 4800],
+      ['tp', 'Cash assistance (transfer payments)', '', 7400],
+      ['pit', 'Personal income tax', '', 9600],
+      ['pop', 'Population', '', 25, '25 million']
+    ],
+    arahan: 'Calculate:',
+    bahagian: [['gdp', 'GDP at market price,'], ['gnp', 'GNP at market price,'], ['gnpfc', 'GNP at factor cost,'],
+      ['ni', 'National income @ NNPfc,'], ['pi', 'Personal income,'], ['di', 'Disposable income.'], ['pk', 'Per Capita Income']]
   }
 ];
 var HRF = ['i)', 'ii)', 'iii)', 'iv)', 'v)', 'vi)', 'vii)', 'viii)'];
@@ -249,7 +278,7 @@ function niLukis(n) {
   h += '<table class="data"><tr><th>' + s.kepala[0] + '</th><th class="rm">' + s.kepala[1] + '</th></tr>';
   for (i = 0; i < s.item.length; i++) {
     it = s.item[i];
-    h += '<tr><td>' + esc(it[1]) + (it[2] ? ' / <i>' + esc(it[2]) + '</i>' : '') + '</td><td class="rm">' + koma(it[3]) + '</td></tr>';
+    h += '<tr><td>' + esc(it[1]) + (it[2] ? ' / <i>' + esc(it[2]) + '</i>' : '') + '</td><td class="rm">' + (it[4] || koma(it[3])) + '</td></tr>';
   }
   h += '</table>';
   h += '<div class="arahan">' + s.arahan + '</div>';
@@ -334,7 +363,14 @@ function niJawapan(s) {
       ['', 'PI', null, pi],
       r('(-)', 'pit', null, -n('pit')),
       ['', 'DI', null, di, 'akhir']
-    ])
+    ]),
+    // Per capita income = National income / Population (RM juta / juta orang = RM seorang)
+    pk: '<b>Per capita income = National income / Population</b>' + kiraJadual([
+      ['', 'NI / NNP<sub>fc</sub> (RM million)', null, ni],
+      v.pop === undefined ? null : ['&divide;', L.pop + ' (million)', null, v.pop],
+      ['', 'Per capita income (RM)', null, n('pop') ? Math.round(ni / n('pop') * 100) / 100 : 0, 'akhir']
+    ]) + (n('pop') ? '<div class="j-nota">RM' + koma(ni) + ' million &divide; ' + koma(n('pop')) + ' million = RM' +
+      rmTeks(Math.round(ni / n('pop') * 100) / 100) + ' per person</div>' : '')
   };
 }
 
