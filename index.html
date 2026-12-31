@@ -39,6 +39,12 @@
     .f-panah { width: 0; height: 0; margin-left: 13px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #000; }
     .f-isi { display: none; border: 2px dashed #000; padding: 6px 8px; margin: 4px 0 0; font-size: 0.85rem; line-height: 1.45; }
     .f-isi b { display: block; margin-bottom: 3px; }
+    .f-isi .f-def { font-style: italic; margin-bottom: 5px; }
+    .f-isi .f-sub { font-weight: bold; margin-top: 7px; }
+    .f-isi .f-i1 { padding-left: 14px; }
+    .f-isi .f-i2 { padding-left: 28px; }
+    .f-isi .f-nota { font-size: 0.78rem; color: #333; }
+    .f-isi .f-coret { text-decoration: line-through; }
     table.data { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 0.86rem; line-height: 1.25; }
     table.data th, table.data td { border: 1.5px solid #000; padding: 4px 5px; vertical-align: top; }
     table.data th { font-weight: bold; text-align: center; vertical-align: middle; }
@@ -157,20 +163,43 @@ function niLukis(d) {
 var NI_FORMULA = {
   mula: 'Start',
   langkah: [
-    // [langkah sebelum item, nama item (HTML), isi butang (HTML)]
+    // [langkah sebelum item, nama item (HTML), isi butang (HTML)]. Isi dari nota pengguna 31 Dis (8 perkara).
     ['C + I + G + (X - M) + &Delta; inventory', 'GDP<sub>mp</sub>',
-      '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>C = Private consumption<br>I = Public investment + Private investment<br>' +
-      'G = Government expenditure<br>X = Export<br>M = Import<br>&Delta; inventory = Change in stock'],
+      '<div class="f-def">GDP = Gross Domestic Product: jumlah barang siap dalam negara (domestik), ukur dalam setahun.</div>' +
+      '<b>GDP<sub>mp</sub> = C + I + G + (X - M) + &Delta; inventory</b>' +
+      '<div class="f-i1">C = Private consumption<br>I = Public investment + Private investment<br>G = Government expenditure<br>' +
+      'X = Export<br>M = Import<br>&Delta; inventory = Change in stock</div>' +
+      '<div class="f-sub">Terbalik:</div><div class="f-i1">GDP = GNP - NFIFA</div>'],
     ['+ NFIFA', 'GNP<sub>mp</sub>',
-      '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>NFIFA = Factor income received from abroad - Factor income paid to abroad'],
+      '<div class="f-def">GNP = Gross National Product: nilai akhir barangan dan perkhidmatan yang dihasilkan oleh warganegara tersebut, ' +
+      'termasuk warganegara yang duduk di luar negara.</div>' +
+      '<b>GNP<sub>mp</sub> = GDP<sub>mp</sub> + NFIFA</b>' +
+      '<div class="f-sub">NFIFA = Net Factor Income From Abroad</div><div class="f-i1">NFIFA = FIRA - FIPA</div>' +
+      '<div class="f-i1">FIRA = Factor Income Received Abroad<div class="f-i1 f-nota">masuk ke Malaysia (orang Malaysia duduk luar negara)</div></div>' +
+      '<div class="f-i1">FIPA = Factor Income Paid Abroad<div class="f-i1 f-nota">keluar dari Malaysia (orang luar duduk dalam Malaysia)</div></div>'],
     ['+ Subsidies<br>(-) Indirect taxes', 'GNP<sub>fc</sub>',
-      '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>'],
+      '<b>GNP<sub>fc</sub> = GNP<sub>mp</sub> + Subsidies - Indirect taxes</b>' +
+      '<div class="f-sub">Ingat:</div><div class="f-i1">Market price = Factor cost + Indirect taxes - Subsidies</div>'],
     ['(-) Depreciation / Capital Consumption Expenditure @ Allowance', 'NNP<sub>fc</sub> / NI',
       '<b>NNP<sub>fc</sub> / NI = GNP<sub>fc</sub> - Depreciation</b>Depreciation = Capital Consumption Expenditure @ Allowance'],
     ['Formula Personal income = tambah yang diterima dan tolak yang tidak sampai ke tangan', 'PI',
-      '<b>PI = NI + yang diterima - yang tidak sampai ke tangan</b>'],
+      '<div class="f-def">Personal Income = pendapatan individu sebelum bayar cukai.</div>' +
+      '<div class="f-sub">Asas:</div>' +
+      '<div class="f-i1"><b>PI = National Income</b></div>' +
+      '<div class="f-i1">+ Transfer payment<div class="f-i1 f-nota">bayaran pindahan: dapat tanpa perlu usaha, seperti sumbangan</div></div>' +
+      '<div class="f-i1">- Corporate income tax<div class="f-i1 f-nota">cukai pendapatan syarikat</div></div>' +
+      '<div class="f-i1">- Undistributed company profit<div class="f-i1 f-nota">untung syarikat tak dibahagi</div></div>' +
+      '<div class="f-i1">- Social security contribution<div class="f-i1 f-nota">sumbangan keselamatan sosial</div></div>' +
+      '<div class="f-sub">More detail:</div>' +
+      '<div class="f-i1"><b>(+) Add more (if given in data)</b></div>' +
+      '<div class="f-i2">+ Int. on government loan<div class="f-i1 f-nota">faedah atas pinjaman kerajaan (int. = interest)</div></div>' +
+      '<div class="f-i2">+ Interest on consumer loan<div class="f-i1 f-nota">faedah atas pinjaman consumer</div></div>' +
+      '<div class="f-i2"><span class="f-coret">+ Insurance premium</span><div class="f-i1 f-nota">dipotong dalam nota: kadang-kadang disenaraikan sebagai petunjuk</div></div>' +
+      '<div class="f-i1"><b>(-) Deduct more (breakdown of social security)</b></div>' +
+      '<div class="f-i2">- EPF<br>- SOCSO<br>- Zakat (Tithe)</div>'],
     ['(-) Personal income tax (cukai pendapatan individu)', 'DI',
-      '<b>DI = PI - Personal income tax</b>Personal income tax = cukai pendapatan individu']
+      '<div class="f-def">Disposable Income = pendapatan individu selepas bayar cukai (pendapatan boleh guna).</div>' +
+      '<b>DI = Personal Income (PI) - Personal direct taxes</b>Personal direct taxes = cukai pendapatan individu']
   ]
 };
 var FORMULA = { ni: NI_FORMULA };
