@@ -79,6 +79,8 @@
     table.kes-bah td { padding: 4px 2px; vertical-align: top; }
     table.kes-bah td.h { width: 26px; }
     table.kes-bah td.m { width: 76px; text-align: right; white-space: nowrap; }
+    /* Soalan standalone (soalan terus, tiada situasi) */
+    .sa-soalan { font-size: 1rem; line-height: 1.6; margin: 2px 0 8px; }
     /* Tajuk soalan (bawah kotak FORMULA), tanda siap, SKIP + SIAP sebaris, Back atas */
     .s-tajuk { font-size: 1.1rem; font-weight: bold; text-align: center; border-bottom: 3px solid #000; padding: 4px 0 6px; margin: 0 0 8px; letter-spacing: 1px; }
     .s-tajuk span { font-size: 0.85rem; font-weight: normal; }
@@ -412,6 +414,22 @@ function kesLukis(n) {
   }
   return h + '</table>';
 }
+// ───────────── FORMAT: COMMERCIAL LAW BAB 2 — FORMAT 2: soalan standalone (soalan terus, jawapan pengguna beri kemudian) ─────────────
+var LAWSA_SOALAN = [
+  { nama: 'SOALAN 1', soalan: 'List the basic elements of a valid contract.' },
+  { nama: 'SOALAN 2', soalan: 'Write short notes on the three most important remedies available for breach of contract.' },
+  { nama: 'SOALAN 3', soalan: 'Differentiate an offer and an invitation to treat.' },
+  { nama: 'SOALAN 4', soalan: 'Explain the factors that could make an agreement became voidable according to the provision of ' +
+      'Contract Act 1950. (15\u00a0marks)' }
+];
+// Pembina lukis format standalone (boleh guna semula untuk subjek lain: beri senarai soalan sendiri)
+function saBinaLukis(senarai) {
+  return function(n) {
+    var s = senarai[n];
+    return '<div class="s-tajuk" id="s-tajuk">' + esc(s.nama) + ' <span>/ ' + senarai.length + '</span></div>' +
+      '<div class="sa-soalan">' + esc(s.soalan) + '</div>';
+  };
+}
 
 // ───────────── JAWAPAN (butang tepi setiap bahagian: formula + jalan kira menegak) ─────────────
 // Setiap item diasingkan: jalan kira mula dari item sebelumnya sahaja (GNPmp mula dari GDPmp, GNPfc dari GNPmp, ...).
@@ -596,7 +614,7 @@ var SEM = [
       { nama: 'BAB 2: NATIONAL INCOME ACCOUNTING', format: ['ni'] }
     ] },
     { nama: 'COMMERCIAL LAW', bab: [
-      { nama: 'BAB 2: LAW OF CONTRACT', format: ['kes'] }
+      { nama: 'BAB 2: LAW OF CONTRACT', format: ['kes', 'lawsa'] }
     ] }
   ] },
   { nama: 'SEM 3', subjek: [] },
@@ -605,7 +623,8 @@ var SEM = [
 ];
 var FORMAT = {
   ni: { ket: 'Jadual item, kira GDP hingga DI', lukis: niLukis, soalan: NI_SOALAN },
-  kes: { ket: 'Situasi kes, soalan a) hingga d)', lukis: kesLukis, soalan: KES_SOALAN }
+  kes: { ket: 'Situasi kes, soalan a) hingga d)', lukis: kesLukis, soalan: KES_SOALAN },
+  lawsa: { ket: 'Soalan standalone, terus jawab', lukis: saBinaLukis(LAWSA_SOALAN), soalan: LAWSA_SOALAN }
 };
 var PILIH = { sem: null, subjek: null, bab: null, format: null, soalan: 0 };
 
