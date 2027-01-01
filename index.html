@@ -89,6 +89,19 @@
     .dua-btn span { display: table-cell; width: 50%; }
     .btn-atas { margin: 0 0 6px; padding: 8px; }
     .btn-ket { display: block; font-size: 0.8rem; font-weight: normal; margin-top: 3px; }
+    /* Page format: kotak kiraan SIAP di kanan setiap format + butang tanda soal (?) di atas */
+    .fm-baris { display: table; width: 100%; margin: 4px 0; }
+    .fm-baris > span { display: table-cell; vertical-align: middle; }
+    .fm-baris .btn { margin: 0; }
+    .fm-kira { width: 78px; padding-left: 6px; }
+    .fm-kotak { border: 2px solid #000; border-radius: 6px; text-align: center; padding: 6px 2px; font-size: 0.72rem; font-weight: bold; }
+    .fm-kotak b { display: block; font-size: 1.35rem; line-height: 1.1; }
+    .tanya-baris { display: table; width: 100%; margin-bottom: 6px; }
+    .tanya-baris > span { display: table-cell; vertical-align: middle; }
+    .tanya-baris .status-bar { margin: 0; }
+    .tanya-sel { width: 44px; padding-left: 6px; text-align: right; }
+    .btn-tanya { width: 36px; height: 36px; padding: 0; font-family: inherit; font-size: 1.15rem; font-weight: bold; border: 2px solid #000; border-radius: 18px; background: #fff; color: #000; cursor: pointer; }
+    .btn-tanya.on { background: #000; color: #fff; }
     /* Log masuk (PIN sama dengan Kindle Ringan) */
     .pin-input { display: block; width: 100%; padding: 10px; margin: 8px 0 4px; font-size: 1.3rem; text-align: center; letter-spacing: 6px; border: 2px solid #000; border-radius: 6px; font-family: inherit; background: #fff; color: #000; }
     .login-msg { font-size: 0.9rem; font-weight: bold; text-align: center; min-height: 20px; margin: 6px 0; }
@@ -132,7 +145,8 @@
 
   <!-- PAGE 4: FORMAT (setiap bab boleh ada lebih dari satu format soalan; struktur berbeza tidak dicampur) -->
   <div id="screen-format" class="screen">
-    <div class="status-bar" id="format-status">FORMAT</div>
+    <div class="tanya-baris"><span><div class="status-bar" id="format-status">FORMAT</div></span><span class="tanya-sel"><button class="btn-tanya" id="btn-format-tanya">?</button></span></div>
+    <div class="nota" id="format-nota" style="display:none;"><b>Kenapa ada kiraan SIAP?</b>Nombor dalam kotak di kanan setiap format ialah jumlah kali awak tekan SIAP untuk soalan dalam format itu. Ulangan turut dikira: soalan yang sama siap dua kali dikira 2. Tujuannya untuk lihat berapa banyak latihan sudah dibuat bagi setiap format. Kalau satu format sudah banyak, seimbangkan latihan dengan format lain.</div>
     <div id="senarai-format"></div>
     <button class="btn btn-back" data-back="screen-bab">Back</button>
   </div>
@@ -632,13 +646,34 @@ function bukaBab(k) {
   $('format-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(bb.nama);
   for (i = 0; i < bb.format.length; i++) {
     f = FORMAT[bb.format[i]];
-    h += '<button class="btn">FORMAT ' + (i + 1) + '<span class="btn-ket">' + esc(f.ket) + ' &middot; ' + f.soalan.length + ' soalan</span></button>';
+    h += '<div class="fm-baris"><span><button class="btn">FORMAT ' + (i + 1) + '<span class="btn-ket">' + esc(f.ket) + ' &middot; ' +
+      f.soalan.length + ' soalan</span></button></span><span class="fm-kira"><div class="fm-kotak" id="fm-kira-' + i + '"></div></span></div>';
   }
   $('senarai-format').innerHTML = h;
   var b = $('senarai-format').getElementsByTagName('button');
   for (i = 0; i < b.length; i++) (function(n) { b[n].onclick = function() { bukaFormat(n); }; })(i);
+  formatKiraLukis();
   showScreen('screen-format');
 }
+// Kotak kanan setiap format: jumlah SIAP semua soalan format itu (ulangan dikira; soalan sama siap 2 kali = 2)
+function formatKiraLukis() {
+  var i, j, f, jum, k;
+  if (!PILIH.bab || !PILIH.bab.format) return;
+  for (i = 0; i < PILIH.bab.format.length; i++) {
+    k = $('fm-kira-' + i);
+    if (!k) continue;
+    if (FB.ralat) { k.innerHTML = '<b>-</b>SIAP'; continue; }
+    if (!FB.sedia) { k.innerHTML = '<b>...</b>SIAP'; continue; }
+    f = PILIH.bab.format[i]; jum = 0;
+    for (j = 0; j < FORMAT[f].soalan.length; j++) jum += Math.max(0, SIAP[kunciSoalan(f, j)] || 0);
+    k.innerHTML = '<b>' + jum + '</b>SIAP';
+  }
+}
+$('btn-format-tanya').onclick = function() {
+  var n = $('format-nota'), buka = n.style.display !== 'block';
+  n.style.display = buka ? 'block' : 'none';
+  this.className = 'btn-tanya' + (buka ? ' on' : '');
+};
 function bukaFormat(n) {
   PILIH.format = PILIH.bab.format[n]; PILIH.soalan = 0;
   $('soalan-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(PILIH.bab.nama) + ' &middot; FORMAT ' + (n + 1);
@@ -658,7 +693,8 @@ function lukisSoalan(keTajuk) {
 // Peraturan Firestore sedia ada users/{userId}/** (pemilik sahaja) sudah meliputi laluan ini.
 var FB = { auth: null, db: null, user: null, ref: null, henti: null, sedia: false, ralat: '' };
 var SIAP = {};
-function siapKunci() { return PILIH.format + '_' + String(FORMAT[PILIH.format].soalan[PILIH.soalan || 0].nama).replace(/[^A-Za-z0-9]+/g, '_'); }
+function kunciSoalan(f, n) { return f + '_' + String(FORMAT[f].soalan[n].nama).replace(/[^A-Za-z0-9]+/g, '_'); }
+function siapKunci() { return kunciSoalan(PILIH.format, PILIH.soalan || 0); }
 function siapTambah(k, beza) {
   if (!FB.ref) return;
   var o = {};
@@ -701,10 +737,10 @@ function fbDengar(user) {
     var d = snap.exists ? (snap.data() || {}) : {}, pertama = !FB.sedia;
     SIAP = d.siap || {}; FB.sedia = true; FB.ralat = '';
     if (pertama) siapPindahLama();
-    if (PILIH.bab) siapLukis();
+    if (PILIH.bab) { siapLukis(); formatKiraLukis(); }
   }, function(e) {
     FB.ralat = 'Rekod gagal dimuat: ' + ((e && (e.code || e.message)) || e);
-    if (PILIH.bab) siapLukis();
+    if (PILIH.bab) { siapLukis(); formatKiraLukis(); }
   });
 }
 // ───────────── LOG MASUK (PIN, akaun sama dengan Kindle Ringan) ─────────────
