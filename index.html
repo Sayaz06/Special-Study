@@ -112,6 +112,15 @@
     /* Log masuk (PIN sama dengan Kindle Ringan) */
     .pin-input { display: block; width: 100%; padding: 10px; margin: 8px 0 4px; font-size: 1.3rem; text-align: center; letter-spacing: 6px; border: 2px solid #000; border-radius: 6px; font-family: inherit; background: #fff; color: #000; }
     .login-msg { font-size: 0.9rem; font-weight: bold; text-align: center; min-height: 20px; margin: 6px 0; }
+    /* Halaman + titik (mesra Kindle): skrin aktif setinggi skrin, tiada skrol bebas, titik di kanan untuk lompat halaman */
+    html.hal-on, html.hal-on body { overflow: hidden; }
+    html.hal-on .screen.active { overflow: hidden; position: relative; }
+    html.hal-on .screen.active.hal-pad { padding-right: 38px; }
+    #hal-titik { position: fixed; right: 2px; top: 50%; z-index: 9000; }
+    #hal-titik .mt { display: block; width: 34px; height: 40px; margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; }
+    #hal-titik .mt span { display: block; width: 16px; height: 16px; margin: 12px auto; border: 2px solid #000; border-radius: 50%; background: #fff; box-sizing: border-box; }
+    #hal-titik .mt.on span { background: #000; }
+    #hal-tirai { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; z-index: 8000; }
   </style>
 </head>
 <body>
@@ -206,6 +215,7 @@ function showScreen(id) {
   for (i = 0; i < s.length; i++) s[i].className = 'screen' + (s[i].id === id ? ' active' : '');
   if (id === 'screen-soalan') formulaLukis(); // kotak FORMULA ikut format bab, di depan sekali sebelum soalan
   try { window.scrollTo(0, 0); } catch (e) {}
+  if (window.HAL && HAL.titik) halMulaSemula(); // halaman 1 skrin baru
 }
 
 // ───────────── FORMAT: ECONOMICS BAB 2 (National Income Accounting) ─────────────
@@ -798,7 +808,8 @@ function lukisSoalan(keTajuk) {
   var f = FORMAT[PILIH.format];
   $('soalan-isi').innerHTML = f.lukis(PILIH.soalan || 0);
   siapLukis();
-  try { if (keTajuk && $('s-tajuk').scrollIntoView) $('s-tajuk').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
+  if (HAL.titik) halMulaSemula(); // soalan baru = halaman 1 (halaman + titik, bukan skrol)
+  else try { if (keTajuk && $('s-tajuk').scrollIntoView) $('s-tajuk').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
 }
 // ───────────── SIAP / SKIP (rekod berapa kali setiap soalan siap; SEMUA rekod dalam Firebase) ─────────────
 // SIAP = tambah 1 dan pergi ke soalan seterusnya. SKIP = terus ke soalan seterusnya. Selepas soalan akhir, kembali ke soalan 1.
@@ -911,7 +922,139 @@ $('btn-soalan-lepas').onclick = function() { if ((PILIH.soalan || 0) > 0) soalan
   var b = document.querySelectorAll('[data-back]'), i;
   for (i = 0; i < b.length; i++) b[i].onclick = function() { showScreen(this.getAttribute('data-back')); };
 })();
+// ───────────── HALAMAN + TITIK (mesra Kindle / e-ink, macam menu Kindle Ringan) ─────────────
+// Skrin aktif setinggi skrin peranti, tiada skrol bebas. Isi dipecah jadi halaman pada sempadan baris (baris jadual, bahagian soalan,
+// butang, baris jawapan). Titik di kanan: tekan untuk lompat terus. Sapu atas/bawah = halaman seterusnya/sebelum.
+// Laptop: roda tetikus atau PageDown / PageUp / anak panah. Baris yang terpotong di bawah ditutup tirai putih (muncul di halaman seterusnya).
+var HAL = { tops: [0], semasa: 0, kunci: '', kunciTitik: '', skrinId: '', titik: null, tirai: null, roda: 0 };
+var HAL_CALON = 'tr, li .j-baris, .kes-situasi, .kes-clo, .sa-soalan, .arahan, .s-tajuk, .jw-baris, .jw-jarak, .j-isi > b, .j-nota, ' +
+  '.f-kepala, .f-mula, .f-langkah, .f-nod, .f-isi > div, .f-isi > b, .tanda-siap, .btn, .nota, .kecil, .tajuk, .status-bar, .tanya-baris, .fm-baris, .pin-input, .login-msg, .footer';
+function halSkrin() { return document.querySelector('.screen.active'); }
+function halCalon(sk) {
+  var semua = sk.querySelectorAll(HAL_CALON), out = [], i, el, r0 = sk.getBoundingClientRect().top - sk.scrollTop, r;
+  for (i = 0; i < semua.length; i++) {
+    el = semua[i];
+    if (!el.offsetHeight || el.className === 'hal-ruang') continue;
+    if (el.querySelector && el.querySelector(HAL_CALON) && el.tagName !== 'TR') continue; // ambil yang paling dalam sahaja
+    r = el.getBoundingClientRect();
+    out.push([r.top - r0, r.bottom - r0]);
+  }
+  out.sort(function(a, b) { return a[0] - b[0]; });
+  return out;
+}
+function halKira(sk) {
+  var H = sk.clientHeight, c = halCalon(sk), t = [0], mula = 0, i, atas, bawah;
+  for (i = 0; i < c.length; i++) {
+    atas = c[i][0]; bawah = c[i][1];
+    if (bawah - mula > H - 10 && atas > mula + 20) { mula = atas - 6; t.push(mula); }
+    while (bawah - mula > H - 10) { mula += H - 60; t.push(mula); } // satu baris lebih tinggi dari skrin: potong ikut tinggi
+  }
+  return t;
+}
+function halTinggi(sk) {
+  var cs = window.getComputedStyle(document.body), h = window.innerHeight - (parseInt(cs.paddingTop, 10) || 0) - (parseInt(cs.paddingBottom, 10) || 0);
+  if (h > 100 && sk.style.height !== h + 'px') sk.style.height = h + 'px';
+}
+function halRuang(sk) {
+  var r = sk.lastChild;
+  if (!r || r.className !== 'hal-ruang') { r = document.createElement('div'); r.className = 'hal-ruang'; r.style.cssText = 'display:block;width:1px;height:0;'; sk.appendChild(r); }
+  return r;
+}
+function halLukisTitik() {
+  var k = HAL.tops.length + ':' + HAL.semasa, h = '', i;
+  if (k === HAL.kunciTitik) return; // e-ink: lukis semula hanya bila berubah
+  HAL.kunciTitik = k;
+  if (HAL.tops.length < 2) { HAL.titik.innerHTML = ''; return; }
+  for (i = 0; i < HAL.tops.length; i++) h += '<button type="button" class="mt' + (i === HAL.semasa ? ' on' : '') + '" data-h="' + i + '"><span></span></button>';
+  HAL.titik.innerHTML = h;
+  HAL.titik.style.marginTop = (-(HAL.tops.length * 40) / 2) + 'px';
+}
+function halPergi(i) {
+  var sk = halSkrin();
+  if (!sk) return;
+  if (i >= HAL.tops.length) i = HAL.tops.length - 1;
+  if (i < 0) i = 0;
+  HAL.semasa = i;
+  var max = sk.scrollHeight - sk.clientHeight, st = Math.max(0, Math.min(HAL.tops[i], max));
+  if (sk.scrollTop !== st) sk.scrollTop = st;
+  // Tirai putih tutup baris yang terpotong di bawah (baris itu milik halaman seterusnya)
+  var tr = HAL.tirai, ada = i + 1 < HAL.tops.length, y;
+  if (ada) {
+    y = Math.round(sk.getBoundingClientRect().top + (HAL.tops[i + 1] - st));
+    if (tr.style.top !== y + 'px') tr.style.top = y + 'px';
+    if (tr.style.display !== 'block') tr.style.display = 'block';
+  } else if (tr.style.display !== 'none') tr.style.display = 'none';
+  halLukisTitik();
+}
+function halSegar(paksa) {
+  var sk = halSkrin();
+  if (!sk || !HAL.titik) return;
+  if (sk.id !== HAL.skrinId) { HAL.skrinId = sk.id; HAL.semasa = 0; paksa = true; }
+  halTinggi(sk);
+  // Titik di luar lajur app kalau ada ruang (Kindle / laptop); kalau tiada (phone), beri ruang kanan pada skrin
+  var luar = (window.innerWidth - document.body.offsetWidth) / 2, pad = luar < 40 && HAL.tops.length > 1;
+  HAL.titik.style.right = (luar >= 40 ? Math.floor(luar - 38) : 2) + 'px';
+  if ((sk.className.indexOf('hal-pad') >= 0) !== pad) sk.className = pad ? sk.className + ' hal-pad' : sk.className.replace(/\s*hal-pad/g, '');
+  var ruang = halRuang(sk);
+  var k = sk.id + '|' + (sk.scrollHeight - ruang.offsetHeight) + '|' + sk.clientHeight + '|' + sk.clientWidth;
+  if (!paksa && k === HAL.kunci) { halPergi(HAL.semasa); return; }
+  HAL.kunci = k;
+  var baru = halKira(sk), akhir = baru[baru.length - 1];
+  var perlu = Math.max(0, akhir + sk.clientHeight - (sk.scrollHeight - ruang.offsetHeight));
+  if (ruang.offsetHeight !== perlu) ruang.style.height = perlu + 'px';
+  HAL.kunci = sk.id + '|' + (sk.scrollHeight - ruang.offsetHeight) + '|' + sk.clientHeight + '|' + sk.clientWidth;
+  if (baru.join(',') !== HAL.tops.join(',')) { HAL.tops = baru; HAL.kunciTitik = ''; }
+  halPergi(HAL.semasa);
+}
+// Dipanggil bila skrin bertukar atau soalan baru: mula dari halaman 1
+function halMulaSemula() { HAL.semasa = 0; HAL.skrinId = ''; var sk = halSkrin(); if (sk) sk.scrollTop = 0; halSegar(true); }
+function halPasang() {
+  HAL.titik = document.createElement('div'); HAL.titik.id = 'hal-titik'; document.body.appendChild(HAL.titik);
+  HAL.tirai = document.createElement('div'); HAL.tirai.id = 'hal-tirai'; document.body.appendChild(HAL.tirai);
+  document.documentElement.className += ' hal-on';
+  HAL.titik.onclick = function(e) {
+    var b = (e || window.event).target;
+    while (b && b !== HAL.titik && !(b.getAttribute && b.getAttribute('data-h'))) b = b.parentNode;
+    if (!b || b === HAL.titik) return;
+    halPergi(parseInt(b.getAttribute('data-h'), 10));
+  };
+  function langkah(d) { halSegar(false); halPergi(HAL.semasa + d); }
+  // Sapu atas / bawah → halaman seterusnya / sebelum (tiada skrol perlahan). Skrol asal pelayar dihalang.
+  var sy = null, sx = null, sm = 0, s = document.querySelectorAll('.screen'), i;
+  function mula(y, x) { sy = y; sx = x; sm = new Date().getTime(); }
+  function tamat(y, x) {
+    if (sy === null) return;
+    var dy = sy - y, dx = sx - x; sy = null;
+    if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx) || new Date().getTime() - sm > 1500) return;
+    langkah(dy > 0 ? 1 : -1);
+  }
+  function roda(e) {
+    var d = e.deltaY || (e.wheelDelta ? -e.wheelDelta : 0), kini = new Date().getTime();
+    if (e.preventDefault) e.preventDefault();
+    if (!d || kini - HAL.roda < 350) return;
+    HAL.roda = kini; langkah(d > 0 ? 1 : -1);
+  }
+  for (i = 0; i < s.length; i++) {
+    s[i].addEventListener('touchstart', function(e) { if (e.touches && e.touches.length === 1) mula(e.touches[0].clientY, e.touches[0].clientX); }, false);
+    s[i].addEventListener('touchmove', function(e) { if (sy !== null && e.preventDefault) e.preventDefault(); }, false);
+    s[i].addEventListener('touchend', function(e) { var t = e.changedTouches && e.changedTouches[0]; if (t) tamat(t.clientY, t.clientX); }, false);
+    s[i].addEventListener('wheel', roda, false);
+    s[i].addEventListener('mousewheel', roda, false);
+  }
+  document.addEventListener('keydown', function(e) {
+    var t = e.target && e.target.tagName, k = e.keyCode;
+    if (t === 'INPUT' || t === 'TEXTAREA') return;
+    if (k === 34 || k === 40) { if (e.preventDefault) e.preventDefault(); langkah(1); }
+    else if (k === 33 || k === 38) { if (e.preventDefault) e.preventDefault(); langkah(-1); }
+  }, false);
+  window.addEventListener('resize', function() { halSegar(false); }, false);
+  // Butang dalam skrin (JAWAPAN, FORMULA, BUKA / TUTUP, ?) ubah tinggi isi → kira semula halaman selepas klik
+  document.addEventListener('click', function() { setTimeout(function() { halSegar(false); }, 30); }, false);
+  setInterval(function() { halSegar(false); }, 1000);
+  halSegar(true);
+}
 lukisSem();
+halPasang();
 if (window.firebase) fbMula(); else tulisTeksId('login-msg', 'Firebase gagal dimuat. Semak internet, kemudian buka semula app.');
 </script>
 </body>
