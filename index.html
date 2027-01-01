@@ -88,12 +88,28 @@
     .dua-btn { display: table; width: 100%; border-collapse: separate; border-spacing: 4px 0; }
     .dua-btn span { display: table-cell; width: 50%; }
     .btn-atas { margin: 0 0 6px; padding: 8px; }
+    .btn-ket { display: block; font-size: 0.8rem; font-weight: normal; margin-top: 3px; }
+    /* Log masuk (PIN sama dengan Kindle Ringan) */
+    .pin-input { display: block; width: 100%; padding: 10px; margin: 8px 0 4px; font-size: 1.3rem; text-align: center; letter-spacing: 6px; border: 2px solid #000; border-radius: 6px; font-family: inherit; background: #fff; color: #000; }
+    .login-msg { font-size: 0.9rem; font-weight: bold; text-align: center; min-height: 20px; margin: 6px 0; }
   </style>
 </head>
 <body>
 
+  <!-- PAGE 0: LOG MASUK (PIN sama dengan Kindle Ringan; kalau sudah log masuk Kindle Ringan dalam pelayar sama, terus masuk) -->
+  <div id="screen-login" class="screen active">
+    <div class="status-bar">SPECIAL STUDY</div>
+    <div class="tajuk">Log masuk</div>
+    <div class="kecil">Guna PIN yang sama dengan Kindle Ringan. Semua rekod disimpan dalam Firebase.</div>
+    <div id="login-borang" style="display:none;">
+      <input id="pin-input" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+      <button id="btn-login" class="btn btn-primary">MASUK</button>
+    </div>
+    <div id="login-msg" class="login-msg">Memeriksa log masuk...</div>
+  </div>
+
   <!-- PAGE 1: SEMESTER -->
-  <div id="screen-sem" class="screen active">
+  <div id="screen-sem" class="screen">
     <div class="status-bar">SPECIAL STUDY</div>
     <div class="nota"><b>Nota</b>Setiap semester, format sesuatu subjek special adalah lain, jadi awak perlu buat dan bincang dengan AI supaya selaras dengan format.</div>
     <div id="senarai-sem"></div>
@@ -114,9 +130,16 @@
     <button class="btn btn-back" data-back="screen-subjek">Back</button>
   </div>
 
-  <!-- PAGE 4: SOALAN -->
+  <!-- PAGE 4: FORMAT (setiap bab boleh ada lebih dari satu format soalan; struktur berbeza tidak dicampur) -->
+  <div id="screen-format" class="screen">
+    <div class="status-bar" id="format-status">FORMAT</div>
+    <div id="senarai-format"></div>
+    <button class="btn btn-back" data-back="screen-bab">Back</button>
+  </div>
+
+  <!-- PAGE 5: SOALAN -->
   <div id="screen-soalan" class="screen">
-    <button class="btn btn-back btn-atas" data-back="screen-bab">Back</button>
+    <button class="btn btn-back btn-atas" data-back="screen-format">Back</button>
     <div class="status-bar" id="soalan-status">SOALAN</div>
     <div id="soalan-formula"></div>
     <div id="soalan-isi"></div>
@@ -125,6 +148,22 @@
     <button class="btn btn-back" id="btn-soalan-lepas">Back</button>
   </div>
 
+<!-- Firebase SAMA dengan Kindle Ringan (compat 10.14.1). Konfigurasi disalin dari fail Kindle Ringan: JANGAN kongsi fail ini. -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+var firebaseConfig = {
+      apiKey: "AIzaSyAGLX_xxH_dQ06epX4XCXtuSHN0DwZFMjA",
+      authDomain: "stress-auti-action.firebaseapp.com",
+      projectId: "stress-auti-action",
+      storageBucket: "stress-auti-action.firebasestorage.app",
+      messagingSenderId: "792580618622",
+      appId: "1:792580618622:web:f0efb1d630e795584d5b2f",
+      measurementId: "G-JH11TRZLGF"
+    };
+var ADMIN_EMAIL = 'adha86614@gmail.com';
+</script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 // SPECIAL STUDY — app berasingan (gaya Kindle Ringan, ES5 sahaja, hitam putih).
@@ -491,7 +530,7 @@ var FORMULA = { ni: NI_FORMULA };
 var FORMULA_BUKA = false;
 // kekal = true: lukis semula ikut keadaan sekarang (butang BUKA / TUTUP). Tanpa kekal (masuk page soalan): tertutup.
 function formulaLukis(kekal) {
-  var kotak = $('soalan-formula'), f = PILIH.bab && FORMULA[PILIH.bab.format], h, i, L;
+  var kotak = $('soalan-formula'), f = PILIH.format && FORMULA[PILIH.format], h, i, L;
   if (!kotak) return;
   if (!f) { kotak.innerHTML = ''; return; }
   if (!kekal) FORMULA_BUKA = false;
@@ -533,24 +572,28 @@ $('soalan-isi').onclick = function(e) {
 };
 
 // ───────────── DATA: SEMESTER > SUBJEK > BAB ─────────────
-// bab.format = fungsi format. Bab tanpa format = belum dibina (dipapar kelabu).
+// bab.format = senarai kunci FORMAT (FORMAT 1, FORMAT 2, ...). Bab tanpa format = belum dibina (dipapar kelabu).
+// Kunci format juga awalan rekod SIAP dalam Firebase (contoh 'ni_SOALAN_1'): JANGAN tukar kunci yang sudah ada.
 var SEM = [
   { nama: 'SEM 1', subjek: [] },
   { nama: 'SEM 2', subjek: [
     { nama: 'ACCOUNT', bab: [] },
     { nama: 'ECONOMICS', bab: [
-      { nama: 'BAB 2: NATIONAL INCOME ACCOUNTING', format: 'ni' }
+      { nama: 'BAB 2: NATIONAL INCOME ACCOUNTING', format: ['ni'] }
     ] },
     { nama: 'COMMERCIAL LAW', bab: [
-      { nama: 'BAB 2: LAW OF CONTRACT', format: 'kes' }
+      { nama: 'BAB 2: LAW OF CONTRACT', format: ['kes'] }
     ] }
   ] },
   { nama: 'SEM 3', subjek: [] },
   { nama: 'SEM 4', subjek: [] },
   { nama: 'SEM 5', subjek: [] }
 ];
-var FORMAT = { ni: { lukis: niLukis, soalan: NI_SOALAN }, kes: { lukis: kesLukis, soalan: KES_SOALAN } };
-var PILIH = { sem: null, subjek: null, bab: null, soalan: 0 };
+var FORMAT = {
+  ni: { ket: 'Jadual item, kira GDP hingga DI', lukis: niLukis, soalan: NI_SOALAN },
+  kes: { ket: 'Situasi kes, soalan a) hingga d)', lukis: kesLukis, soalan: KES_SOALAN }
+};
+var PILIH = { sem: null, subjek: null, bab: null, format: null, soalan: 0 };
 
 function butang(teks, kosong) { return '<button class="btn' + (kosong ? ' btn-kosong' : '') + '">' + esc(teks) + '</button>'; }
 function lukisSem() {
@@ -576,55 +619,141 @@ function bukaSubjek(k) {
   PILIH.subjek = sj;
   $('bab-status').innerHTML = esc(PILIH.sem.nama) + ' &middot; ' + esc(sj.nama);
   if (!sj.bab.length) h = '<div class="kecil">Belum ada bab. Terangkan format bab kepada AI, kemudian bab akan ditambah di sini.</div>';
-  for (i = 0; i < sj.bab.length; i++) h += butang(sj.bab[i].nama, !sj.bab[i].format);
+  for (i = 0; i < sj.bab.length; i++) h += butang(sj.bab[i].nama, !(sj.bab[i].format && sj.bab[i].format.length));
   $('senarai-bab').innerHTML = h;
   var b = $('senarai-bab').getElementsByTagName('button');
   for (i = 0; i < b.length; i++) (function(k2) { b[k2].onclick = function() { bukaBab(k2); }; })(i);
   showScreen('screen-bab');
 }
 function bukaBab(k) {
-  var bb = PILIH.subjek.bab[k];
-  if (!bb.format) return;
-  PILIH.bab = bb; PILIH.soalan = 0;
-  $('soalan-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(bb.nama);
+  var bb = PILIH.subjek.bab[k], h = '', i, f;
+  if (!(bb.format && bb.format.length)) return;
+  PILIH.bab = bb; PILIH.format = null; PILIH.soalan = 0;
+  $('format-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(bb.nama);
+  for (i = 0; i < bb.format.length; i++) {
+    f = FORMAT[bb.format[i]];
+    h += '<button class="btn">FORMAT ' + (i + 1) + '<span class="btn-ket">' + esc(f.ket) + ' &middot; ' + f.soalan.length + ' soalan</span></button>';
+  }
+  $('senarai-format').innerHTML = h;
+  var b = $('senarai-format').getElementsByTagName('button');
+  for (i = 0; i < b.length; i++) (function(n) { b[n].onclick = function() { bukaFormat(n); }; })(i);
+  showScreen('screen-format');
+}
+function bukaFormat(n) {
+  PILIH.format = PILIH.bab.format[n]; PILIH.soalan = 0;
+  $('soalan-status').innerHTML = esc(PILIH.subjek.nama) + ' &middot; ' + esc(PILIH.bab.nama) + ' &middot; FORMAT ' + (n + 1);
   lukisSoalan();
   showScreen('screen-soalan');
 }
 function lukisSoalan(keTajuk) {
-  var f = FORMAT[PILIH.bab.format];
+  var f = FORMAT[PILIH.format];
   $('soalan-isi').innerHTML = f.lukis(PILIH.soalan || 0);
   siapLukis();
   try { if (keTajuk && $('s-tajuk').scrollIntoView) $('s-tajuk').scrollIntoView(true); else window.scrollTo(0, 0); } catch (e) {}
 }
-// ───────────── SIAP / SKIP (rekod berapa kali setiap soalan siap; disimpan dalam peranti, Firebase kemudian) ─────────────
+// ───────────── SIAP / SKIP (rekod berapa kali setiap soalan siap; SEMUA rekod dalam Firebase) ─────────────
 // SIAP = tambah 1 dan pergi ke soalan seterusnya. SKIP = terus ke soalan seterusnya. Selepas soalan akhir, kembali ke soalan 1.
-// TOLAK 1 = betulkan kalau tersalah tekan SIAP. Back bawah = soalan sebelum (Back atas = page bab).
-var SIAP_KUNCI = 'specialstudy_siap';
-function siapBaca() { try { return JSON.parse(localStorage.getItem(SIAP_KUNCI) || '{}') || {}; } catch (e) { return {}; } }
-function siapSimpan(o) { try { localStorage.setItem(SIAP_KUNCI, JSON.stringify(o)); } catch (e) {} }
-function siapKunci() { return PILIH.bab.format + '|' + FORMAT[PILIH.bab.format].soalan[PILIH.soalan || 0].nama; }
+// TOLAK 1 = betulkan kalau tersalah tekan SIAP. Back bawah = soalan sebelum (Back atas = page format).
+// Simpanan: users/{uid}/specialstudy/rekod { siap: { 'ni_SOALAN_1': n }, kini }. Pendengar langsung = semua peranti sama.
+// Peraturan Firestore sedia ada users/{userId}/** (pemilik sahaja) sudah meliputi laluan ini.
+var FB = { auth: null, db: null, user: null, ref: null, henti: null, sedia: false, ralat: '' };
+var SIAP = {};
+function siapKunci() { return PILIH.format + '_' + String(FORMAT[PILIH.format].soalan[PILIH.soalan || 0].nama).replace(/[^A-Za-z0-9]+/g, '_'); }
+function siapTambah(k, beza) {
+  if (!FB.ref) return;
+  var o = {};
+  o[k] = firebase.firestore.FieldValue.increment(beza);
+  FB.ref.set({ siap: o, kini: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })['catch'](function(e) {
+    FB.ralat = 'Gagal simpan: ' + ((e && (e.code || e.message)) || e); siapLukis();
+  });
+}
 function siapLukis() {
-  var n = siapBaca()[siapKunci()] || 0, k = $('tanda-siap');
+  var k = $('tanda-siap'), n;
+  if (!PILIH.format) return;
+  $('btn-soalan-lepas').style.display = (PILIH.soalan || 0) > 0 ? 'block' : 'none';
+  if (FB.ralat) { k.innerHTML = '<span>' + esc(FB.ralat) + '</span>'; return; }
+  if (!FB.sedia) { k.innerHTML = '<span>Memuatkan rekod...</span>'; return; }
+  n = Math.max(0, SIAP[siapKunci()] || 0);
   k.innerHTML = n ? '<span>SIAP: ' + n + ' kali</span><span class="t-sel"><button class="f-btn" id="btn-siap-tolak">TOLAK 1</button></span>' :
     '<span>Belum siap</span>';
-  if (n) $('btn-siap-tolak').onclick = function() {
-    var o = siapBaca(), kk = siapKunci();
-    o[kk] = (o[kk] || 0) - 1;
-    if (o[kk] <= 0) delete o[kk];
-    siapSimpan(o); siapLukis();
-  };
-  $('btn-soalan-lepas').style.display = (PILIH.soalan || 0) > 0 ? 'block' : 'none';
+  if (n) $('btn-siap-tolak').onclick = function() { if ((SIAP[siapKunci()] || 0) > 0) siapTambah(siapKunci(), -1); };
+}
+// Rekod lama dalam peranti (sebelum Firebase): pindah sekali ke Firebase (ambil nilai paling besar), kemudian buang dari peranti
+function siapPindahLama() {
+  var lama, k, nk, o = {}, ada = false;
+  try { lama = JSON.parse(localStorage.getItem('specialstudy_siap') || 'null'); } catch (e) { lama = null; }
+  if (!lama || !FB.ref) return;
+  for (k in lama) if (lama.hasOwnProperty(k)) {
+    nk = String(k).replace(/[^A-Za-z0-9]+/g, '_');
+    if ((lama[k] || 0) > (SIAP[nk] || 0)) { o[nk] = lama[k]; ada = true; }
+  }
+  if (!ada) { try { localStorage.removeItem('specialstudy_siap'); } catch (e2) {} return; }
+  FB.ref.set({ siap: o, kini: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).then(function() {
+    try { localStorage.removeItem('specialstudy_siap'); } catch (e3) {}
+  });
+}
+function fbDengar(user) {
+  if (FB.henti) { FB.henti(); FB.henti = null; }
+  FB.sedia = false; FB.ralat = ''; SIAP = {}; FB.ref = null;
+  if (!user) return;
+  FB.ref = FB.db.collection('users').doc(user.uid).collection('specialstudy').doc('rekod');
+  FB.henti = FB.ref.onSnapshot(function(snap) {
+    var d = snap.exists ? (snap.data() || {}) : {}, pertama = !FB.sedia;
+    SIAP = d.siap || {}; FB.sedia = true; FB.ralat = '';
+    if (pertama) siapPindahLama();
+    if (PILIH.bab) siapLukis();
+  }, function(e) {
+    FB.ralat = 'Rekod gagal dimuat: ' + ((e && (e.code || e.message)) || e);
+    if (PILIH.bab) siapLukis();
+  });
+}
+// ───────────── LOG MASUK (PIN, akaun sama dengan Kindle Ringan) ─────────────
+function cubaLoginPin() {
+  var pin = $('pin-input').value.replace(/^\s+|\s+$/g, '');
+  if (!/^\d{4,6}$/.test(pin)) { tulisTeksId('login-msg', 'PIN mesti 4-6 digit'); return; }
+  tulisTeksId('login-msg', 'Mengesahkan...');
+  $('btn-login').disabled = true;
+  FB.auth.signInWithEmailAndPassword(ADMIN_EMAIL, pin).then(function() {
+    $('pin-input').value = ''; tulisTeksId('login-msg', '');
+  })['catch'](function(e) {
+    $('btn-login').disabled = false;
+    var c = e && e.code;
+    tulisTeksId('login-msg', c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' ? 'PIN salah' :
+      (c === 'auth/user-not-found' ? 'PIN belum setup di phone' : ((e && e.message) || c || 'Gagal log masuk')));
+  });
+}
+function tulisTeksId(id, t) { var e = $(id); if (e) { e.innerHTML = ''; e.appendChild(document.createTextNode(t)); } }
+function fbMula() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    FB.auth = firebase.auth(); FB.db = firebase.firestore();
+  } catch (e) {
+    tulisTeksId('login-msg', 'Firebase gagal dimuat. Semak internet, kemudian buka semula app.');
+    return;
+  }
+  $('btn-login').onclick = cubaLoginPin;
+  $('pin-input').onkeydown = function(e) { if ((e || window.event).keyCode === 13) cubaLoginPin(); };
+  FB.auth.onAuthStateChanged(function(user) {
+    FB.user = user;
+    $('btn-login').disabled = false;
+    fbDengar(user);
+    if (user) {
+      if ($('screen-login').className.indexOf('active') >= 0) showScreen('screen-sem');
+    } else {
+      $('login-borang').style.display = 'block';
+      tulisTeksId('login-msg', '');
+      showScreen('screen-login');
+    }
+  });
 }
 function soalanPergi(n) {
-  var jum = FORMAT[PILIH.bab.format].soalan.length;
+  var jum = FORMAT[PILIH.format].soalan.length;
   PILIH.soalan = (n + jum) % jum;
   lukisSoalan(true);
 }
 $('btn-skip').onclick = function() { soalanPergi((PILIH.soalan || 0) + 1); };
 $('btn-siap').onclick = function() {
-  var o = siapBaca(), k = siapKunci();
-  o[k] = (o[k] || 0) + 1;
-  siapSimpan(o);
+  siapTambah(siapKunci(), 1);
   soalanPergi((PILIH.soalan || 0) + 1);
 };
 $('btn-soalan-lepas').onclick = function() { if ((PILIH.soalan || 0) > 0) soalanPergi(PILIH.soalan - 1); };
@@ -633,6 +762,8 @@ $('btn-soalan-lepas').onclick = function() { if ((PILIH.soalan || 0) > 0) soalan
   for (i = 0; i < b.length; i++) b[i].onclick = function() { showScreen(this.getAttribute('data-back')); };
 })();
 lukisSem();
+if (window.firebase) fbMula(); else tulisTeksId('login-msg', 'Firebase gagal dimuat. Semak internet, kemudian buka semula app.');
 </script>
 </body>
 </html>
+
