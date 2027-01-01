@@ -81,6 +81,7 @@
     table.kes-bah td.m { width: 76px; text-align: right; white-space: nowrap; }
     /* Soalan standalone (soalan terus, tiada situasi) */
     .sa-soalan { font-size: 1rem; line-height: 1.6; margin: 2px 0 8px; }
+    table.kes-bah td.hr { width: 34px; }
     /* Tajuk soalan (bawah kotak FORMULA), tanda siap, SKIP + SIAP sebaris, Back atas */
     .s-tajuk { font-size: 1.1rem; font-weight: bold; text-align: center; border-bottom: 3px solid #000; padding: 4px 0 6px; margin: 0 0 8px; letter-spacing: 1px; }
     .s-tajuk span { font-size: 0.85rem; font-weight: normal; }
@@ -431,6 +432,31 @@ function saBinaLukis(senarai) {
   };
 }
 
+// ───────────── FORMAT: COMMERCIAL LAW BAB 2 — FORMAT 3: soalan struktur (arahan utama + bahagian i, ii, iii dengan markah) ─────────────
+// bahagian: [nombor, teks, markah]. Salinan tepat kertas pengguna; nombor SOALAN ikut app (bukan nombor kertas pensyarah).
+var LAWST_SOALAN = [
+  { nama: 'SOALAN 1',
+    soalan: 'Explain the differences of the terms below according to the Law of Contract. Support your answer with an example.',
+    bahagian: [
+      ['i.', 'Offer and invitation to treat', '(4 marks)'],
+      ['ii.', 'Void and voidable contract', '(4 marks)'],
+      ['iii.', 'Consideration and capacity', '(4 marks)']
+    ] }
+];
+// Pembina lukis format struktur (boleh guna semula untuk subjek lain: beri senarai soalan sendiri)
+function stBinaLukis(senarai) {
+  return function(n) {
+    var s = senarai[n], h, i, b;
+    h = '<div class="s-tajuk" id="s-tajuk">' + esc(s.nama) + ' <span>/ ' + senarai.length + '</span></div>' +
+      '<div class="sa-soalan">' + esc(s.soalan) + '</div><table class="kes-bah">';
+    for (i = 0; i < s.bahagian.length; i++) {
+      b = s.bahagian[i];
+      h += '<tr><td class="hr">' + esc(b[0]) + '</td><td>' + esc(b[1]) + '</td><td class="m">' + esc(b[2] || '') + '</td></tr>';
+    }
+    return h + '</table>';
+  };
+}
+
 // ───────────── JAWAPAN (butang tepi setiap bahagian: formula + jalan kira menegak) ─────────────
 // Setiap item diasingkan: jalan kira mula dari item sebelumnya sahaja (GNPmp mula dari GDPmp, GNPfc dari GNPmp, ...).
 // Nombor dikira terus dari jadual soalan; label ikut perkataan soalan itu. Negatif dalam kurungan, macam kertas jawapan.
@@ -614,7 +640,7 @@ var SEM = [
       { nama: 'BAB 2: NATIONAL INCOME ACCOUNTING', format: ['ni'] }
     ] },
     { nama: 'COMMERCIAL LAW', bab: [
-      { nama: 'BAB 2: LAW OF CONTRACT', format: ['kes', 'lawsa'] }
+      { nama: 'BAB 2: LAW OF CONTRACT', format: ['kes', 'lawsa', 'lawst'] }
     ] }
   ] },
   { nama: 'SEM 3', subjek: [] },
@@ -624,7 +650,8 @@ var SEM = [
 var FORMAT = {
   ni: { ket: 'Jadual item, kira GDP hingga DI', lukis: niLukis, soalan: NI_SOALAN },
   kes: { ket: 'Situasi kes, soalan a) hingga d)', lukis: kesLukis, soalan: KES_SOALAN },
-  lawsa: { ket: 'Soalan standalone, terus jawab', lukis: saBinaLukis(LAWSA_SOALAN), soalan: LAWSA_SOALAN }
+  lawsa: { ket: 'Soalan standalone, terus jawab', lukis: saBinaLukis(LAWSA_SOALAN), soalan: LAWSA_SOALAN },
+  lawst: { ket: 'Soalan struktur, bahagian i, ii, iii', lukis: stBinaLukis(LAWST_SOALAN), soalan: LAWST_SOALAN }
 };
 var PILIH = { sem: null, subjek: null, bab: null, format: null, soalan: 0 };
 
