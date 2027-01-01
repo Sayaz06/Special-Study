@@ -72,6 +72,13 @@
     table.kira td.n { width: 23%; text-align: right; white-space: nowrap; }
     table.kira tr.akhir td { font-weight: bold; border-top: 1.5px solid #000; padding-top: 3px; }
     table.kira tr.akhir td.n2 { border-bottom: 3px double #000; }
+    /* Soalan kes Law (bentuk kertas soalan: situasi, CLO, a-d dengan markah di kanan) */
+    .kes-situasi { font-size: 1rem; line-height: 1.6; text-align: justify; margin: 2px 0 4px; }
+    .kes-clo { font-size: 1rem; margin: 0 0 8px; }
+    table.kes-bah { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.35; margin: 0 0 8px; }
+    table.kes-bah td { padding: 4px 2px; vertical-align: top; }
+    table.kes-bah td.h { width: 26px; }
+    table.kes-bah td.m { width: 76px; text-align: right; white-space: nowrap; }
     /* Tajuk soalan (bawah kotak FORMULA), tanda siap, SKIP + SIAP sebaris, Back atas */
     .s-tajuk { font-size: 1.1rem; font-weight: bold; text-align: center; border-bottom: 3px solid #000; padding: 4px 0 6px; margin: 0 0 8px; letter-spacing: 1px; }
     .s-tajuk span { font-size: 0.85rem; font-weight: normal; }
@@ -291,6 +298,39 @@ function niLukis(n) {
   h += '</ol>';
   return h;
 }
+// ───────────── FORMAT: COMMERCIAL LAW BAB 2 (Law of Contract) — soalan kes ─────────────
+// Situasi berubah setiap soalan; soalan a-d dan markah TETAP (jumlah 15). Soalan SALINAN TEPAT kertas pengguna.
+// Jawapan: pengguna akan beri kemudian (satu per satu).
+var KES_BAHAGIAN = [
+  ['a)', 'State an issue in the situation above.', '(2 marks)'],
+  ['b)', 'Explain on the relevant provisions of the Contracts Act 1950.', '(3 marks)'],
+  ['c)', 'Explain a relevant case to support your answers.', '(6 marks)'],
+  ['d)', 'Conclude your answer.', '(4 marks)']
+];
+var KES_SOALAN = [
+  { nama: 'SOALAN 1',
+    situasi: 'Go Green Companies has managed to create compost that can produce thick and sweet fruit. Company to make ads in ' +
+      'newspapers to alert the public to their success and also to promote the fertilizer. In the advertisement, the company ' +
+      'promises to pay RM 5000 for any party to use the fertilizer, but still could not improve their products. Ah Meng who read ' +
+      'the news, had bought the fertilizer and use them according to instructions. Ah Meng finds the fruit trees are still not ' +
+      'produce fruit in their fields. Ah Meng demanded money RM 5000 from the company but the company refused to pay on the ' +
+      'grounds that the advertisement is just a gimmicks.',
+    clo: '(CLO 2, C3)' }
+];
+function kesLukis(n) {
+  var s = KES_SOALAN[n], h = '', i, b;
+  h += '<div class="s-tajuk" id="s-tajuk">' + esc(s.nama) + ' <span>/ ' + KES_SOALAN.length + '</span></div>';
+  h += '<div class="kes-situasi">' + esc(s.situasi) + '</div>';
+  if (s.arahan) h += '<div class="kes-situasi">' + esc(s.arahan) + '</div>';
+  h += '<div class="kes-clo">' + esc(s.clo || '') + '</div>';
+  h += '<table class="kes-bah">';
+  for (i = 0; i < KES_BAHAGIAN.length; i++) {
+    b = KES_BAHAGIAN[i];
+    h += '<tr><td class="h">' + b[0] + '</td><td>' + esc(b[1]) + '</td><td class="m">' + b[2] + '</td></tr>';
+  }
+  return h + '</table>';
+}
+
 // ───────────── JAWAPAN (butang tepi setiap bahagian: formula + jalan kira menegak) ─────────────
 // Setiap item diasingkan: jalan kira mula dari item sebelumnya sahaja (GNPmp mula dari GDPmp, GNPfc dari GNPmp, ...).
 // Nombor dikira terus dari jadual soalan; label ikut perkataan soalan itu. Negatif dalam kurungan, macam kertas jawapan.
@@ -472,13 +512,15 @@ var SEM = [
     { nama: 'ECONOMICS', bab: [
       { nama: 'BAB 2: NATIONAL INCOME ACCOUNTING', format: 'ni' }
     ] },
-    { nama: 'COMMERCIAL LAW', bab: [] } // format akan diterangkan pengguna (1 Jan)
+    { nama: 'COMMERCIAL LAW', bab: [
+      { nama: 'BAB 2: LAW OF CONTRACT', format: 'kes' }
+    ] }
   ] },
   { nama: 'SEM 3', subjek: [] },
   { nama: 'SEM 4', subjek: [] },
   { nama: 'SEM 5', subjek: [] }
 ];
-var FORMAT = { ni: { lukis: niLukis, soalan: NI_SOALAN } };
+var FORMAT = { ni: { lukis: niLukis, soalan: NI_SOALAN }, kes: { lukis: kesLukis, soalan: KES_SOALAN } };
 var PILIH = { sem: null, subjek: null, bab: null, soalan: 0 };
 
 function butang(teks, kosong) { return '<button class="btn' + (kosong ? ' btn-kosong' : '') + '">' + esc(teks) + '</button>'; }
