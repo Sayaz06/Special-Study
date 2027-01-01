@@ -79,6 +79,10 @@
     table.kes-bah td { padding: 4px 2px; vertical-align: top; }
     table.kes-bah td.h { width: 26px; }
     table.kes-bah td.m { width: 76px; text-align: right; white-space: nowrap; }
+    table.kes-bah td.js { width: 86px; padding-left: 4px; vertical-align: top; }
+    table.kes-bah tr.jw-tr td { padding: 0 2px; }
+    .jw-baris { padding-left: 10px; text-indent: -10px; font-size: 0.88rem; line-height: 1.4; margin: 0 0 3px; text-align: left; }
+    .jw-jarak { height: 8px; }
     /* Soalan standalone (soalan terus, tiada situasi) */
     .sa-soalan { font-size: 1rem; line-height: 1.6; margin: 2px 0 8px; }
     table.kes-bah td.hr { width: 34px; }
@@ -371,7 +375,40 @@ var KES_SOALAN = [
       'the news, had bought the fertilizer and use them according to instructions. Ah Meng finds the fruit trees are still not ' +
       'produce fruit in their fields. Ah Meng demanded money RM 5000 from the company but the company refused to pay on the ' +
       'grounds that the advertisement is just a gimmicks.',
-    clo: '(CLO 2, C3)' },
+    clo: '(CLO 2, C3)',
+    // Jawapan pengguna 1 Jan (salinan tepat, JANGAN ubah ayat: ikut cara pensyarah ajar). '' = jarak antara perenggan.
+    jawapan: {
+      a: [
+        '-Sama ada kontrak yang sah telah terbentuk antara Ah Meng dan syarikat',
+        '-Sama ada Ah Meng boleh menuntut Rm5 000 kepada Syarikat Go green atau tidak.',
+        '-Sama ada iklan dalam surat khabat itu merupakan cadangan/tawaran atau sekadar pelawaan untuk membuat tawaran',
+        '-Sama ada Ah Meng telah menerima cadangan itu apabila membeli dan menggunakan baja mengikut arahan',
+        '-Sama ada syarikat mempunyai niat untuk mewujudkan hubungan undang-undang atau iklan itu hanya gimik',
+        '-Sama ada wujud balasan daripada Ah meng'
+      ],
+      b: [
+        '- Seksyen 8 akta kontrak 1950',
+        '- seksyen 8 memperuntukkan bahawa pelaksanaan syarat-syarat sesuatu cadangan merupakan penerimaan terhadap cadangan tersebut.',
+        '- Ini bermaksud seseorang boleh menerima cadangan melalui perbuatannya, tanpa perlu menyatakan penerimaan itu secara lisan atau bertulis',
+        '- Dalam situasi in, Ah Meng telah menerima cadangna Syarikat Go Green apabila dia membeli baja tersebut dan menggunakannya mengikut arahan'
+      ],
+      c: [
+        '-Carlill V Carbolic Smokle Ball Co (1893)',
+        '-Defendan (carbolic Smoke Ball Co) mengiklankan dalam surat khabar bahawa mereka akan membayar 100 kepada sesiapa yang masih dijangkiti selesema selepas menggunakan bebola asap mereka mengikut arahan',
+        '-Defendan juga mendepositkan 1000 di bank bagi menunjukkan keikhlasan mereka',
+        '-Plaintif (Puan Carlill) membeli dan menggunakannya mengikut arahan, tetapi tetapi dijangkiti selesema',
+        '-Plaintif menuntut 100, tetapi defendan enggan membayar dengan alasan iklan itu hanya gimik',
+        '-mahkamah memutuskan bahawa iklan tersebut ialah cadangan kepada umum, dan plaintif telah menerimanya dengan melaksanakan syarat yang ditetapkan.',
+        '-oleh itu, wujud kontrak yang sah dan plaintif berhak mendapat 100',
+        '',
+        '-Sama seperti Puan Carlill, Ah meng telah melaksanakan dan menggunakan baja mengikut arahan, tetapi hasil yang dijanjikan tidak berlaku.'
+      ],
+      d: [
+        '- Wujud Kontrak yang sah antara Ah Meng dan Syarikat Go Green, kerana iklan syarikat tersebut merupakan cadangan kepada umum.',
+        '- Ah Meng telah menerima cadangan itu melalui perbuatannya, iaitu membeli dan menggunakan baja mengikut arahan  (seksyen 8 akta kontrak 1950)',
+        '- Oleh itu, Ah Meng berhak menuntut Rm 5, 000 daripada Syarikat Go Green.'
+      ]
+    } },
   { nama: 'SOALAN 2',
     situasi: 'Nora wrote a letter to Qaseh offering to sell her car, a Viva for RM40 000. The letter reached Qaseh on 25 December. ' +
       'Qaseh sent her letter of acceptance at 3 pm on the same day. Nora later had a second thought and decided to revoke the offer. ' +
@@ -403,7 +440,7 @@ var KES_SOALAN = [
     clo: '(CLO 2, C3)' }
 ];
 function kesLukis(n) {
-  var s = KES_SOALAN[n], h = '', i, b;
+  var s = KES_SOALAN[n], h = '', i, b, jw;
   h += '<div class="s-tajuk" id="s-tajuk">' + esc(s.nama) + ' <span>/ ' + KES_SOALAN.length + '</span></div>';
   h += '<div class="kes-situasi">' + esc(s.situasi) + '</div>';
   if (s.arahan) h += '<div class="kes-situasi">' + esc(s.arahan) + '</div>';
@@ -411,9 +448,18 @@ function kesLukis(n) {
   h += '<table class="kes-bah">';
   for (i = 0; i < KES_BAHAGIAN.length; i++) {
     b = KES_BAHAGIAN[i];
-    h += '<tr><td class="h">' + b[0] + '</td><td>' + esc(b[1]) + '</td><td class="m">' + b[2] + '</td></tr>';
+    jw = s.jawapan && s.jawapan[b[0].charAt(0)];
+    h += '<tr><td class="h">' + b[0] + '</td><td>' + esc(b[1]) + '</td><td class="m">' + b[2] + '</td>' +
+      (s.jawapan ? '<td class="js">' + (jw ? '<button class="f-btn" data-j="' + i + '">JAWAPAN</button>' : '') + '</td>' : '') + '</tr>';
+    if (jw) h += '<tr class="jw-tr"><td colspan="4"><div class="j-isi" id="j-isi-' + i + '">' + kesJawapanLukis(jw) + '</div></td></tr>';
   }
   return h + '</table>';
+}
+// Jawapan kes: setiap baris seperti ditaip pengguna ('-' di depan); '' = jarak
+function kesJawapanLukis(baris) {
+  var h = '', i;
+  for (i = 0; i < baris.length; i++) h += baris[i] === '' ? '<div class="jw-jarak"></div>' : '<div class="jw-baris">' + esc(baris[i]) + '</div>';
+  return h;
 }
 // ───────────── FORMAT: COMMERCIAL LAW BAB 2 — FORMAT 2: soalan standalone (soalan terus, jawapan pengguna beri kemudian) ─────────────
 var LAWSA_SOALAN = [
